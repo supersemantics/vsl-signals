@@ -55,6 +55,8 @@ earlier = [{request = {amount = 100}}]      # allowed before it, the same day. A
 expect = "refused"                          # or "allowed", or "ask a person"
 ```
 
+The VSL name for each part (Pre-Node, Invariant, Terminal State and so on) is in [VOCABULARY.md](VOCABULARY.md). Use those names in comments and documents for developers, and plain words with the business.
+
 ## Actions
 
 - Kinds of `args`: `"text"`, `"yes/no"`, `"number"` and `"whole number"`. Use `"whole number"` for anything counted, such as days or items. Never round what was asked for: the result won't match, and the agent stops for everyone.

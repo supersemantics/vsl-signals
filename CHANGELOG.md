@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 (2026-12-23)
+
+- `VOCABULARY.md` gives the VSL name for each part of a Node, links to the other layers' words, and says what does not fully match VSL yet. No code changes.
+
 ## 0.6.0 (2026-12-23)
 
 - `state` can be a memory object, so a Signals Cluster can share one memory between machines.

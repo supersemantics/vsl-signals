@@ -6,7 +6,7 @@ Runs one AI agent inside rules its business wrote.
 
 **The model asks. The rules decide.** A model can be tricked by a clever message, so Signals never relies on the model to behave. It can only ask for an action. The limits, the facts and the holds are kept where it cannot reach them.
 
-Version 0.6.0 is an early release for trying out, not for production. It needs Python 3.11 or newer.
+Version 0.6.1 is an early release for trying out, not for production. It needs Python 3.11 or newer.
 
 ## What it looks like
 
@@ -103,6 +103,12 @@ A rule that uses `happened` is checked after the action, and says what a right r
 Signals checks the file before the agent starts and lists every problem in plain words. It will not start if a risky action has no rule, a hold could never be lifted, or a rule checks the request against itself.
 
 `prevents = ["DC-E1"]` links a rule to a drift class in the [VSL-Core](https://github.com/supersemantics/VSL-Core) catalog. If the catalog says refusing makes that kind of drift worse, the rule is not accepted.
+
+## In VSL terms
+
+A rule checked before the action is a **Pre-Node**, or an **Invariant** if nobody can bypass it. `otherwise` is its **Fallback**. A hold is a **Terminal State**, `[people]` is the **Governance Authority**, and what they decide is a **Human-Authorised Transition**. A request ends in an **Allowed State**, or as **drift**.
+
+[VOCABULARY.md](VOCABULARY.md) explains every term, including those that belong to [Field](https://github.com/supersemantics/vsl-signals-field/blob/main/VOCABULARY.md) and [Cluster](https://github.com/supersemantics/vsl-signals-cluster/blob/main/VOCABULARY.md), and says where Signals doesn't fully match VSL yet.
 
 ## Checking what really happened
 

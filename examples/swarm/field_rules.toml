@@ -1,0 +1,15 @@
+# One region's shared rules. Each region only knows its own total.
+business = "Online shop"
+
+[[rule]]
+id = "REGION-01"
+action = "refund"
+say = "A region refunds at most $2,000 a day"
+add_up = "request.amount"
+within = "1 day"
+never_more_than = 2000
+otherwise = "ask a person"
+
+[people]
+approve = ["Region lead"]
+release = ["Region lead"]

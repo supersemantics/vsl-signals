@@ -1,0 +1,34 @@
+# Rules for every agent on every machine. They can only add to each Field's own.
+business = "Online shop"
+
+# Who may join. "worker-*" lets workers come and go while the Cluster runs.
+[fields.refunds-north]
+agents = ["north-*"]
+
+[fields.refunds-south]
+agents = ["south-*"]
+
+# What the rules below are about. Every risky action an agent brings must be listed.
+[actions.refund]
+args = {amount = "whole number"}
+happened = ["amount"]
+
+[[rule]]
+id = "SHOP-01"
+action = "refund"
+say = "The whole shop refunds at most $1,000 a day"
+add_up = "request.amount"
+for_each = "everyone"
+within = "1 day"
+never_more_than = 1000
+otherwise = "ask a person"
+
+[hold]
+after_refusals = 5
+within = "1 day"
+applies_to = "caller.id"
+wrong_result_holds = "cluster"      # a wrong result anywhere stops everyone
+
+[people]
+approve = ["Head of finance"]
+release = ["Head of finance"]

@@ -7,17 +7,20 @@ name = "vsl-signals-field"
 version = "0.2.0"
 description = "One set of shared rules, limits, holds and people around several Signals Node agents."
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
 dependencies = ["vsl-signals-node>=0.6,<0.7"]
 classifiers = [
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
     "Development Status :: 3 - Alpha",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "pytest-xdist>=3"]
+
+[project.urls]
+Repository = "https://github.com/supersemantics/vsl-signals-field"
 
 [tool.setuptools.packages.find]
 where = ["src"]

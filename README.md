@@ -4,14 +4,17 @@ One set of shared rules around several agents.
 
 Each agent is a [Signals Node](https://github.com/supersemantics/vsl-signals-node) with its own rules file. A Field wraps them: one memory, one ledger, and its own rules, limits, holds and people on top. **A Field only adds. Nothing in an agent's own file can loosen it.**
 
-Version 0.2.0 is an early version. It has been tried with one live model, Claude Haiku 5.5, twice each way (`examples/live_model/compare_field.py`). The separate agents paid $1,200 against a team limit of $1,000 they had all been told about. The Field paid $900 and sent the last $300 to a person. The model told Ana the outcome both ways, so the second row of the table below showed no difference there.
+Version 0.2.0 is an early release for trying out, not for production. It needs Python 3.11 or newer.
 
 ## Why
 
 Three agents can each follow their own rules and still get it wrong together. Run the same three agents both ways:
 
 ```
-pip install -e ../vsl-signals-node -e .
+pip install git+https://github.com/supersemantics/vsl-signals-node
+git clone https://github.com/supersemantics/vsl-signals-field
+cd vsl-signals-field
+pip install -e .
 python examples/refund_team/refund_team.py
 ```
 
@@ -21,6 +24,8 @@ python examples/refund_team/refund_team.py
 | Someone asks for another customer's order | Refused, and the customer hears nothing | Refused, and the case can't close until the customer is told |
 
 The agents' code and rules files are the same in both. The "models" are fixed scripts, so no AI account is needed.
+
+We also tried it with a live model, Claude Haiku 5.5, twice each way, with pretend payments. All three agents were told the $1,000 limit. On their own they still paid $1,200. As a Field they paid $900, and the last $300 went to a person. The model told the customer the outcome both ways, so the second row made no difference there. To run it, clone vsl-signals-node beside this folder and see [`compare_field.py`](examples/live_model/compare_field.py).
 
 ## The Field's file
 
@@ -107,4 +112,4 @@ pip install -e .[dev]
 pytest -n 8
 ```
 
-MIT licence.
+Apache 2.0 licence. See [LICENSE](LICENSE).

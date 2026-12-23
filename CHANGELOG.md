@@ -2,7 +2,7 @@
 
 ## 0.6.1 (2026-12-23)
 
-- `VOCABULARY.md` gives the VSL name for each part of a Node, links to the other layers' words, and says what does not fully match VSL yet. No code changes.
+- `VOCABULARY.md` gives the VSL name for each part of Signals, layer by layer, and says what does not fully match VSL yet. It is the same page in the Node, Field and Cluster repos. No code changes.
 
 ## 0.6.0 (2026-12-23)
 

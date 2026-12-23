@@ -108,7 +108,7 @@ Signals checks the file before the agent starts and lists every problem in plain
 
 A rule checked before the action is a **Pre-Node**, or an **Invariant** if nobody can bypass it. `otherwise` is its **Fallback**. A hold is a **Terminal State**, `[people]` is the **Governance Authority**, and what they decide is a **Human-Authorised Transition**. A request ends in an **Allowed State**, or as **drift**.
 
-[VOCABULARY.md](VOCABULARY.md) explains every term, including those that belong to [Field](https://github.com/supersemantics/vsl-signals-field/blob/main/VOCABULARY.md) and [Cluster](https://github.com/supersemantics/vsl-signals-cluster/blob/main/VOCABULARY.md), and says where Signals doesn't fully match VSL yet.
+[VOCABULARY.md](VOCABULARY.md) explains every term for Node, Field and Cluster, and says where Signals doesn't fully match VSL yet.
 
 ## Checking what really happened
 

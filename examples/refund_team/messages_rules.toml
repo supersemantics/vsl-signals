@@ -1,0 +1,23 @@
+# The messages agent tells the customer how it ended. It never closes a case in silence.
+business = "Online shop"
+
+[handover]
+accept_from = ["desk", "payments"]
+
+[job]
+must_do = ["write_to_customer"]
+
+[[rule]]
+id = "MSG-01"
+action = "write_to_customer"
+say = "One message for each case"
+require = "fact.already_written == false"
+
+[hold]
+after_refusals = 5
+within = "1 day"
+applies_to = "caller.id"
+
+[people]
+approve = ["Support lead"]
+release = ["Support lead"]

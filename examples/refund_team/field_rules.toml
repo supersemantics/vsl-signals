@@ -1,0 +1,36 @@
+# The refund team's shared rules. They sit on top of each agent's own rules file
+# and can only add to it.
+business = "Online shop"
+
+[agents.desk]
+hands_to = ["payments", "messages"]
+
+[agents.payments]
+hands_to = ["messages"]
+
+[agents.messages]
+
+# No agent's own file knows this total.
+[[rule]]
+id = "TEAM-01"
+action = "refund"
+say = "The whole team refunds at most $1,000 a day"
+add_up = "request.amount"
+for_each = "everyone"
+within = "1 day"
+never_more_than = 1000
+otherwise = "ask a person"
+
+# Whichever agent ends up with the case, it can't close until this is done.
+[job]
+must_do = ["write_to_customer"]
+
+[hold]
+after_refusals = 3
+within = "1 day"
+applies_to = "caller.id"
+wrong_result_holds = "field"
+
+[people]
+approve = ["Head of support"]
+release = ["Head of support"]

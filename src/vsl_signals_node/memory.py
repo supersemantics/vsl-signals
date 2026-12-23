@@ -17,7 +17,7 @@ from .rules import Missing, Rule, number
 
 # These use up a limit. "unsure" does too: it may have happened.
 COUNTS = ("started", "unsure", "done", "drift")
-VERSION = "4"
+VERSION = "5"
 UNSETTLED = ("started", "waiting", "unsure", "drift")
 
 SCHEMA = """

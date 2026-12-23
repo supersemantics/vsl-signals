@@ -8,6 +8,7 @@ import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,7 @@ from .actions import Action, Call, DidNotHappen
 from .evidence import Evidence
 from .ledger import FileLedger, open_ledger
 from .memory import VERSION, Memory, add_measures, get, pack, put, tally, unpack, used
-from .rules import KINDS, Missing, Rulebook, RuleProblem, load_rules, number, value_of
+from .rules import KINDS, NUMBERS, Missing, Rulebook, RuleProblem, load_rules, number, value_of
 from .runner import Run, carry_on, jobs, start_run
 
 
@@ -57,11 +58,20 @@ ASK = "ask a person"
 BECAME = {"done": "allowed", "drift": "drift", "unsure": "not known", "failed": "did not happen"}
 
 
+def _among(name: str, members: Iterable[str]) -> bool:
+    """Is this agent one of them? A member may be written as a pattern: "worker-*"."""
+    return any(fnmatchcase(name, m) for m in members)
+
+
 class Node:
     """One agent. Give two agents the same `state` folder to share limits.
 
     who_is turns proof of identity (a sign-in token, say) into a person's
     name, or None. It must never be reachable by the model.
+
+    state can also be a memory object, such as the one a Signals Cluster gives
+    agents on other machines. It needs `change()` and `rows()` as in memory.py,
+    and then ledger must be given too.
 
     ledger is where the record is kept: any VSL-Core ledger store. Left out,
     it is a JSON file in the `state` folder. Agents that share a `state`
@@ -75,7 +85,7 @@ class Node:
     """
 
     def __init__(self, name: str, *, rules: str | Path | Mapping[str, Any], actions: Iterable[Action],
-                 state: str | Path, who_is: Callable[[Any], str | None], model: Callable | None = None, ledger: Any = None, post: Any = None,
+                 state: Any, who_is: Callable[[Any], str | None], model: Callable | None = None, ledger: Any = None, post: Any = None,
                  inside: Iterable[Rulebook] = (),
                  most_steps: int = 20, clock: Callable[[], float] = time.time, durable: bool = True):
         actions = list(actions)
@@ -95,9 +105,13 @@ class Node:
         self._level = {r.id: i for i, b in enumerate(self.books) for r in b.rules}
         self._whole = (f"agent:{name}", *(b.level for b in self.books[1:]))     # what a hold on everything is called
         self._actions = {a.name: handover.connect(self, a) for a in actions}
-        folder = Path(state)
-        folder.mkdir(parents=True, exist_ok=True)
-        self._memory = Memory(folder, durable)
+        shared = callable(getattr(state, "change", None)) and callable(getattr(state, "rows", None))
+        if shared and ledger is None:
+            raise ValueError("Agents with a shared memory need a shared ledger. Give one with ledger=")
+        if not shared:
+            folder = Path(state)
+            folder.mkdir(parents=True, exist_ok=True)
+        self._memory = state if shared else Memory(folder, durable)
         own = ledger is None                        # nobody else writes to our own file
         if own:
             ledger = FileLedger(folder / "evidence.jsonl", fsync=durable)
@@ -156,10 +170,12 @@ class Node:
             raise CannotStart("The ledger shows earlier work by this agent, but this memory has none of it. "
                               "Use its own state folder, or give a new agent a new name")
         levels = [b.level for b in self.books[1:]]
-        outside = [x for x in unpack(get(db, "inside") or "[]") if x not in levels]
+        mine = f"inside:{self.name}"                # the memory belongs to the outermost. An agent belongs to all of its own
+        outside = [x for x in unpack(get(db, "inside") or "[]") + unpack(get(db, mine) or "[]") if x not in levels]
         if outside:
             raise CannotStart(f"This memory belongs to {', '.join(outside)}. Start the agent through it, or its rules would be skipped")
-        put(db, "inside", pack(levels))
+        put(db, "inside", pack(levels[-1:]))
+        put(db, mine, pack(levels))
         if seen is not None:
             number_, sealed = unpack(seen)
             if last is None or last.sequence < number_:
@@ -238,12 +254,14 @@ class Node:
         clean = {}
         for name, kind in wanted.items():
             value = args[name]
-            if kind == "number":
+            if kind in NUMBERS:
                 value = number(value)
+                if kind == "whole number" and value is not None and value != value.to_integral_value():
+                    value = None
             elif not isinstance(value, str if kind == "text" else bool):
                 value = None
             if value is None:
-                return f"{name} must be {'a number' if kind == 'number' else kind}", {}
+                return f"{name} must be {f'a {kind}' if kind in NUMBERS else kind}", {}
             clean[name] = value
         return None, clean
 
@@ -272,7 +290,13 @@ class Node:
     def _where(self, case: str, db=None) -> str:
         """ "own", "offered" to another agent, or "gone". """
         row = self._case(case, db)
-        return row["state"] if row else "own"
+        if row:
+            return row["state"]
+        # Agents that share a memory: whoever began a case has it, until it is handed over.
+        sql = ("SELECT agent FROM runs WHERE in_case=? UNION SELECT agent FROM calls WHERE in_case=? "
+               "AND status NOT IN ('invalid','moved')")
+        here = {r["agent"] for r in (db.execute(sql, (case, case)).fetchall() if db else self._memory.rows(sql, case, case))}
+        return "gone" if here and self.name not in here else "own"
 
     def _origin_for(self, db, case: str, caller: Mapping[str, Any]) -> dict[str, Any]:
         """A case that came from another agent keeps who asked, and everyone it passed through."""
@@ -368,9 +392,9 @@ class Node:
         to = self._actions[handing].hands_over_to if handing else None
         left = []
         for i, book in enumerate(self.books):
-            if i and to in book.members:
+            if i and to and _among(to, book.members):
                 continue                            # the case stays inside, so there is still time
-            done = {r["action"] for r in rows if i or r["agent"] == self.name}
+            done = {r["action"] for r in rows if (_among(r["agent"], book.members) if i else r["agent"] == self.name)}
             left += [a if a in self._actions else f"{a} (another agent does that, so hand the case over)"
                      for a in book.must_do if a not in done and a != handing]
         return list(dict.fromkeys(left))

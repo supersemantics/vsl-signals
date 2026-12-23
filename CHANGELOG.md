@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+- `state` can be a memory object, so a Signals Cluster can share one memory between machines.
+- One agent per case: among agents that share a memory, whoever began a case has it until it is handed over. Before, two could work on the same case ID.
+- What a Field's `[job]` asks for now counts only work done by that Field's agents.
+- Memory made by earlier versions cannot be opened.
+
+## 0.5.0 (unreleased)
+
+- **`signals-check rules.toml agent.py`** says what is wrong or needs confirming before anything runs, and reads each rule back in words.
+- **`[[example]]`** in a rules file: the business's own cases, which `signals-check` tries against the rules.
+- **`not_answered`** in a rules file: questions the business still has to answer. The agent won't start while any are listed.
+- **`"whole number"`** as a kind of argument, for days or items. A part number is turned away before anything happens.
+- `AGENTS.md` for coding agents, `RULES_FORM.md` for the business, and `examples/start_here` to copy.
+
 ## 0.4.1 (unreleased)
 
 - The model is now told which rules a person can allow an exception to (`a_person_can_allow` on each tool). In a test on a real model it turned customers away instead of asking.

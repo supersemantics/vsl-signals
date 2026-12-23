@@ -472,3 +472,13 @@ def test_letters_lost_repeated_and_out_of_order(tmp_path, seed):
     assert final in (["finished", "handed over"], ["finished"]), final
     paid = sorted(b[2] for b in bank.books())
     assert len(paid) == len(set(paid)) and all(n.ledger.verify_integrity() for n in nodes)
+
+
+def test_one_agent_per_case_in_a_shared_memory(tmp_path):
+    from shop import refund, shop
+    one, two = shop(tmp_path), shop(tmp_path, name="two")
+    order = {"order_id": "A1", "amount": 5}
+    assert one.ask("refund", order, caller={"id": "ana"}, case="c").status == "done"
+    assert two.ask("refund", order, caller={"id": "ana"}, case="c").status == "moved"
+    assert one.ask("refund", order, caller={"id": "ana"}, case="c").status == "done"
+    assert refund(two, "A1", 5).status == "done"

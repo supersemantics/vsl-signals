@@ -1,10 +1,12 @@
 # Signals Node Agent
 
+> **Coding agents (Claude Code, Codex and others): read [AGENTS.md](AGENTS.md) before you build anything.** It says how, and what never to do.
+
 Runs one AI agent inside rules its business wrote.
 
 **The model asks. The rules decide.** A model can be tricked by a clever message, so Signals never relies on the model to behave. It can only ask for an action. The limits, the facts and the holds are kept where it cannot reach them.
 
-Version 0.4.1 is an early release for trying out, not for production.
+Version 0.6.0 is an early release for trying out, not for production.
 
 ## What it looks like
 
@@ -65,6 +67,16 @@ python examples/refund/refund_agent.py
 ```
 
 It runs an online shop and a bank on the same code with different rules. No AI account is needed: the model is a fixed script, including one that has been completely fooled. One scenario has a bank that pays 10 times too much and still answers "paid".
+
+## Building your own
+
+1. The business fills in [`RULES_FORM.md`](RULES_FORM.md), in its own words.
+2. A developer, or a coding agent such as Claude Code or Codex, copies [`examples/start_here`](examples/start_here) and connects your systems. [`AGENTS.md`](AGENTS.md) tells a coding agent how, and what it must never do.
+3. `signals-check rules.toml agent.py` says what is wrong or missing before anything runs, tries the business's own examples, and reads each rule back in words. The business should read that part.
+
+A question the business hasn't answered goes in `not_answered` in the rules file. The agent won't start until the list is empty.
+
+We tried this with fresh Claude Code sessions (Sonnet 5.6 and Haiku 5.5) and a made-up tool-hire business. All four first builds put the question the business had left blank in `not_answered` instead of guessing. Three passed every one of our 16 hidden tests. In the other, a request for 2.5 days stopped the agent for everyone, which is why `"whole number"` exists. It was one small business and pretend systems, so test your own agent, and have a person read the rules.
 
 ## Writing rules
 
@@ -207,12 +219,12 @@ python examples/live_model/separate_chats.py claude-code:claude-haiku-5-5
   - With one customer in three separate chats, the $500 daily limit was passed without Signals ($730 paid, both tries). With Signals $450 was paid and the rest waited for a person. No single chat could see the day's total. A total kept in your own code would catch this too.
 - If the other agent never answers again, a case on offer stays on offer. Bring that agent back, or start a new case.
 - A handover carries what this customer has used up, not everyone's totals. For a limit across all customers and agents, give the agents the same `state` folder.
-- It works on one machine. Limits shared across machines are planned for Signals Cluster.
+- On its own it works on one machine. For limits shared across machines, use Signals Cluster.
 - Each checked request took about 45 ms on our test PC with the JSON file, and about 320 ms with an immudb server on the same PC, plus your own systems.
 
 ## Where it fits
 
-Signals has three layers, each wrapping the one before: **Node** (one agent, this repo), **Field** (agents that share a department's rules) and **Cluster** (many agents at once). A first version of Field is in `vsl-signals-field`. Cluster is planned.
+Signals has three layers, each wrapping the one before: **Node** (one agent, this repo), **Field** (agents that share a department's rules) and **Cluster** (many agents at once). Field is in [vsl-signals-field](https://github.com/supersemantics/vsl-signals-field), and Cluster in [vsl-signals-cluster](https://github.com/supersemantics/vsl-signals-cluster).
 
 Everything here works on its own. X-VERBA is a separate assurance layer that can use its records as evidence.
 

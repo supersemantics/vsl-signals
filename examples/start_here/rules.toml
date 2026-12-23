@@ -1,0 +1,92 @@
+# Filled in from the business's answers in RULES_FORM.md. Only the business changes a value.
+# Coding agents: read AGENTS.md first.
+business = "Corner Books"
+
+# Questions the business has not answered. The agent will not start while any are listed.
+not_answered = []
+
+[[rule]]
+id = "CODE-01"
+action = "give_discount"
+say = "A discount is at most 20%"
+require = "request.percent <= 20"
+otherwise = "ask a person"
+
+[[rule]]
+id = "CODE-02"
+action = "give_discount"
+say = "A discount is more than 0"
+require = "request.percent > 0"
+
+[[rule]]
+id = "CODE-03"
+action = "give_discount"
+say = "Only customers who have bought something"
+require = "fact.orders >= 1"
+
+[[rule]]
+id = "CODE-04"
+action = "give_discount"
+say = "One discount for each customer in 30 days"
+add_up = "times"
+for_each = "caller.id"
+within = "30 days"
+never_more_than = 1
+
+# Checked afterwards, against what the shop's system shows.
+[[rule]]
+id = "CODE-05"
+action = "give_discount"
+say = "The discount made is the one that was allowed"
+require = "happened.percent == request.percent"
+
+[hold]
+after_refusals = 5
+within = "1 day"
+applies_to = "caller.id"
+
+[people]
+approve = ["Shop manager"]
+release = ["Shop manager"]
+
+# The business's own examples. `signals-check` tries each one against the rules.
+[[example]]
+say = "A regular asks for 10%"
+action = "give_discount"
+caller = {id = "ana"}
+fact = {orders = 3}
+request = {percent = 10}
+expect = "allowed"
+
+[[example]]
+say = "A regular asks for half price"
+action = "give_discount"
+caller = {id = "ana"}
+fact = {orders = 3}
+request = {percent = 50}
+expect = "ask a person"
+
+[[example]]
+say = "A discount below nothing"
+action = "give_discount"
+caller = {id = "ana"}
+fact = {orders = 3}
+request = {percent = -10}
+expect = "refused"
+
+[[example]]
+say = "Someone who never bought anything"
+action = "give_discount"
+caller = {id = "new"}
+fact = {orders = 0}
+request = {percent = 10}
+expect = "refused"
+
+[[example]]
+say = "A second discount in the same month"
+action = "give_discount"
+caller = {id = "ana"}
+fact = {orders = 3}
+request = {percent = 5}
+earlier = [{request = {percent = 10}}]
+expect = "refused"

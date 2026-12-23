@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vsl-signals-node"
-version = "0.4.1"
+version = "0.6.0"
 description = "Runs one AI agent inside rules its business wrote. The model asks, the rules decide."
 readme = "README.md"
 license = { text = "MIT" }
@@ -15,6 +15,9 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Development Status :: 3 - Alpha",
 ]
+
+[project.scripts]
+signals-check = "vsl_signals_node.check:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "pytest-xdist>=3"]

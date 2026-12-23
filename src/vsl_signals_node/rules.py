@@ -24,7 +24,8 @@ from vsl_core.catalog.loader import load_drift_classes
 from .actions import Action
 
 SOURCES = ("request", "fact", "caller", "happened")
-KINDS = {"number", "text", "yes/no"}
+NUMBERS = {"number", "whole number"}
+KINDS = {*NUMBERS, "text", "yes/no"}
 SECONDS = {"minute": 60, "hour": 3600, "day": 86400, "week": 604800}
 OPERATORS = ("==", "!=", "<=", ">=", "<", ">", "in")
 _PATH = re.compile(r"^(request|fact|caller|happened)\.([A-Za-z_]\w*)$")
@@ -33,7 +34,7 @@ _TIME = re.compile(r"^(\d+) (minute|hour|day|week)s?$")
 
 RULE_KEYS = {"id", "action", "say", "why", "otherwise", "prevents", "require",
              "add_up", "for_each", "within", "never_more_than"}
-TOP_KEYS = {"business", "if_a_fact_is_missing", "rule", "hold", "people", "job", "handover"}
+TOP_KEYS = {"business", "if_a_fact_is_missing", "rule", "hold", "people", "job", "handover", "not_answered", "example"}
 
 
 class RuleProblem(ValueError):
@@ -172,7 +173,7 @@ class Rulebook:
     must_do: tuple[str, ...] = ()       # actions a job must have done before it is finished
     accept_from: tuple[str, ...] = ()   # agents that may hand us a case
     level: str = ""                     # empty for an agent's own rules, or what wraps it: "field:shop"
-    members: tuple[str, ...] = ()       # for outer rules: the agents inside
+    members: tuple[str, ...] = ()       # for outer rules: the agents inside. "worker-*" is allowed
 
     def before(self, action: str) -> list[Rule]:
         return [r for r in self.rules if r.action == action and not r.afterwards]
@@ -225,6 +226,7 @@ class _Reader:
         business = data.get("business")
         if not isinstance(business, str) or not business.strip():
             self.stop.append("business is not filled in")
+        self.stop += [f"The business has not answered: {q}" for q in self.names(data, "not_answered", "The file:")]
         if_missing = data.get("if_a_fact_is_missing", "ask a person")
         self.choice(if_missing, "if_a_fact_is_missing")
         if if_missing == "refuse":
@@ -272,7 +274,7 @@ class _Reader:
             self.stop.append("Nobody is listed under [people] release, so a hold could never be lifted")
         if self.stop:
             raise RuleProblem(self.stop)
-        text = json.dumps(data, sort_keys=True, default=str)
+        text = json.dumps({k: v for k, v in data.items() if k not in ("example", "not_answered")}, sort_keys=True, default=str)
         return Rulebook(business, tuple(rules), if_missing, hold, approve, release,
                         hashlib.sha256(text.encode()).hexdigest(), tuple(self.warn), must_do, accept_from)
 
@@ -372,7 +374,7 @@ class _Reader:
     def limit(self, raw: Mapping[str, Any], action: Action, name: str) -> None:
         add_up, each, most = raw.get("add_up"), raw.get("for_each", "everyone"), raw.get("never_more_than")
         if add_up != "times" and self.path(add_up, action, name, ("request",)):
-            if action.args[add_up.split(".")[1]] != "number":
+            if action.args[add_up.split(".")[1]] not in NUMBERS:
                 self.stop.append(f"{name}: {add_up} is not a number")
         if each != "everyone":
             # Keyed on the request, "A1" and "a1" would each get a fresh limit.

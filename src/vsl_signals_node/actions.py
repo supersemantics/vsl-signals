@@ -30,7 +30,7 @@ class Action:
 
     run            does it. Receives a Call.
     args           what the model may fill in: {"amount": "number"}.
-                   Kinds: "number", "text", "yes/no".
+                   Kinds: "number", "whole number", "text", "yes/no".
     facts          looks up the truth for a request: facts(args, caller) -> dict.
                    Raise any error if something cannot be found.
     fact_names     every name `facts` returns.

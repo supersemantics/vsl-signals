@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vsl-signals-cluster"
-version = "0.1.0"
+version = "0.1.1"
 description = "Shared budgets, one agent per case and one stop button for many agents, on one machine or several."
 readme = "README.md"
 license = { text = "Apache-2.0" }

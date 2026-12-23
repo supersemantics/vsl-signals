@@ -4,7 +4,7 @@ Shared budgets, one agent per case, and one stop button for many agents, on one 
 
 A Cluster wraps [Signals Fields](https://github.com/supersemantics/vsl-signals-field), and a Field wraps [Signals Nodes](https://github.com/supersemantics/vsl-signals-node). Each layer adds rules to the ones inside it. **Nothing inside can loosen them.**
 
-Version 0.1.0 is an early release for trying out, not for production. It was tested as separate programs on one PC, not yet on separate machines. It needs Python 3.11 or newer.
+Version 0.1.1 is an early release for trying out, not for production. It was tested as separate programs on one PC, not yet on separate machines. It needs Python 3.11 or newer.
 
 ## Why
 
@@ -59,6 +59,10 @@ release = ["Head of finance"]
 ```
 
 Rules are written as in a Node. `[job]` and `outside` work as in a Field. An agent with a risky action that isn't listed can't join, because its limits could be passed under another name.
+
+## In VSL terms
+
+Every agent is a **Constituent** of the Cluster. The Cluster's rules are **Cluster Pre-Nodes** and **Cluster Invariants**: they look at what all agents do in total. What they prevent is a **Cluster Inadmissible State**, where every agent kept its own rules and the group still broke the limit. `cluster.stop` is a **Terminal State** for everyone. [VOCABULARY.md](VOCABULARY.md) explains the Cluster's words. The rest are in the [Node](https://github.com/supersemantics/vsl-signals-node/blob/main/VOCABULARY.md) and [Field](https://github.com/supersemantics/vsl-signals-field/blob/main/VOCABULARY.md) vocabularies.
 
 ## On one machine
 

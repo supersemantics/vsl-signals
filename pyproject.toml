@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vsl-signals-field"
-version = "0.2.0"
+version = "0.2.1"
 description = "One set of shared rules, limits, holds and people around several Signals Node agents."
 readme = "README.md"
 license = { text = "Apache-2.0" }

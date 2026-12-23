@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-23)
+
+- `VOCABULARY.md` gives the VSL name for each part of a Field, links to the other layers' words, and says what does not fully match VSL yet. No code changes.
+
 ## 0.2.0 (2026-12-23)
 
 - A Field can be wrapped by a Signals Cluster (`inside=`), and share a memory with Fields on other machines.

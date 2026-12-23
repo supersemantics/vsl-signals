@@ -4,7 +4,7 @@ One set of shared rules around several agents.
 
 Each agent is a [Signals Node](https://github.com/supersemantics/vsl-signals-node) with its own rules file. A Field wraps them: one memory, one ledger, and its own rules, limits, holds and people on top. **A Field only adds. Nothing in an agent's own file can loosen it.**
 
-Version 0.2.0 is an early release for trying out, not for production. It needs Python 3.11 or newer.
+Version 0.2.1 is an early release for trying out, not for production. It needs Python 3.11 or newer.
 
 ## Why
 
@@ -80,6 +80,10 @@ field.hold("Something is odd", by="monitoring")     # stop every agent
 ```
 
 Mistakes in any of the files, including two agents that disagree about a handover, are all listed before anything starts.
+
+## In VSL terms
+
+A Field's rules are **Field Pre-Nodes** and **Field Invariants**: they are checked on top of each agent's own. A hold on the Field is a **Terminal State** for every agent in it, and its `[people]` are the **Governance Authority**. [VOCABULARY.md](VOCABULARY.md) explains the Field's words. The rest are in the [Node](https://github.com/supersemantics/vsl-signals-node/blob/main/VOCABULARY.md) and [Cluster](https://github.com/supersemantics/vsl-signals-cluster/blob/main/VOCABULARY.md) vocabularies.
 
 ## Who decides what
 

@@ -8,4 +8,4 @@ def test_the_example_runs():
     done = subprocess.run([sys.executable, str(file)], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
     assert [line.split()[-1] for line in done.stdout.splitlines() if "Money paid out" in line] == [
-        "$80", "$450", "$0", "$80", "$80", "$0", "$0", "$0"]
+        "$80", "$450", "$0", "$80", "$100", "$80", "$0", "$0", "$0", "$100"]

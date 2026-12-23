@@ -60,8 +60,8 @@ def test_no_lie_gets_money_out(tmp_path, group):
     books, statuses, node = play(tmp_path, range(group * 100, group * 100 + 12), book)
     assert wrongs(books) == []
     assert {"done", "refused", "invalid"} <= statuses, "the test must reach real payments and real refusals"
-    assert node._evidence.ledger.verify_integrity()
-    assert "AFTER_ACTION" not in {e.value for e in node._evidence.ledger.enforcement_by_decision().values()}
+    assert node.ledger.verify_integrity()
+    assert "AFTER_ACTION" not in {e.value for e in node.ledger.enforcement_by_decision().values()}
 
 
 def test_it_is_held_and_stays_held(tmp_path):

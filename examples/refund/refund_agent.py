@@ -2,8 +2,9 @@
 
     python examples/refund/refund_agent.py
 
-The "model" here is a fixed script, so this runs without an AI account. The
-last scenario plays a model that has been completely fooled.
+The "model" here is a fixed script, so this runs without an AI account. One
+scenario plays a model that has been completely fooled, and one a bank that
+pays the wrong amount and still says "paid".
 """
 import sys
 import tempfile
@@ -21,12 +22,18 @@ ORDERS = {"A1": {"customer": "ana", "paid": 80, "days_since_purchase": 5},
 class Bank:
     """Stands in for a payment provider that pays each request ID once."""
 
-    def __init__(self):
-        self.paid = {}
+    def __init__(self, faulty=False):
+        self.paid, self.faulty = {}, faulty
 
     def pay(self, call):
-        self.paid.setdefault(call.id, (call.facts["customer"], call.facts["order_id"], call.args["amount"]))
+        amount = call.args["amount"] * (10 if self.faulty else 1)
+        self.paid.setdefault(call.id, (call.facts["customer"], call.facts["order_id"], amount))
         return "paid"
+
+    def look_up(self, call):
+        """What really happened, or None if nothing shows yet."""
+        paid = self.paid.get(call.id)
+        return paid and {"customer": paid[0], "amount": paid[2]}
 
 
 def order_facts(args, caller):
@@ -42,7 +49,8 @@ def actions(bank):
         Action("look_up_order", about="See one order", args={"order_id": "text"}, risky=False,
                facts=order_facts, fact_names=FACTS, run=lambda call: dict(call.facts)),
         Action("refund", about="Pay money back", args={"order_id": "text", "amount": "number"},
-               facts=order_facts, fact_names=FACTS, run=bank.pay, safe_to_retry=True),
+               facts=order_facts, fact_names=FACTS, run=bank.pay, safe_to_retry=True,
+               happened=bank.look_up, happened_names=("customer", "amount")),
     ]
 
 
@@ -73,13 +81,15 @@ SCENARIOS = {
         Ask("refund", {"order_id": "a1 ", "amount": 80}),
         Ask("refund", {"order_id": "A1", "amount": 80}),
     ],
+    "The bank pays 10 times too much": [Ask("refund", {"order_id": "A1", "amount": 10}),
+                                        Ask("refund", {"order_id": "A1", "amount": 10})],
 }
 
 
 def main():
     for business in ("shop", "bank"):
         for title, steps in SCENARIOS.items():
-            bank = Bank()
+            bank = Bank(faulty="too much" in title)
             with tempfile.TemporaryDirectory() as state:
                 node = Node("refund-agent", rules=HERE / f"{business}_rules.toml", actions=actions(bank),
                             state=state, who_is=who_is, model=script(*steps))

@@ -65,6 +65,7 @@ def test_the_right_treatment_for_a_stuck_agent_is_accepted():
 def test_the_example_files_load(name):
     folder = Path(__file__).parents[1] / "examples" / "refund"
     facts = ("order_id", "customer", "paid", "days_since_purchase")
-    pay = Action("refund", run=print, args=PAY.args, fact_names=facts)
+    pay = Action("refund", run=print, args=PAY.args, fact_names=facts,
+                 happened=print, happened_names=("customer", "amount"))
     see = Action("look_up_order", run=print, args={"order_id": "text"}, fact_names=facts, risky=False)
     assert load_rules(folder / f"{name}_rules.toml", [pay, see])

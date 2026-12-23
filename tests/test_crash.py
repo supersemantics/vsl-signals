@@ -79,7 +79,7 @@ def test_many_agents_racing_never_pass_the_shared_limit(tmp_path):
         for done in pool.map(lambda _: child(tmp_path, code), range(6)):
             assert done.returncode == 0, done.stderr
     assert sum(b[2] for b in Bank(tmp_path).books()) == 600     # used in full, never passed
-    assert shop(tmp_path)._evidence.ledger.verify_integrity()
+    assert shop(tmp_path).ledger.verify_integrity()
 
 
 def test_asking_twice_with_one_id_pays_once(tmp_path):
@@ -101,6 +101,8 @@ def test_it_will_not_start_with_a_damaged_past(tmp_path, damage):
     elif damage == "evidence gone":
         evidence.unlink()
     else:
-        evidence.write_text(evidence.read_text().replace('"done"', '"nope"'))
+        before = evidence.read_text()
+        evidence.write_text(before.replace('"ran"', '"nope"'))
+        assert evidence.read_text() != before
     with pytest.raises(CannotStart):
         shop(tmp_path)

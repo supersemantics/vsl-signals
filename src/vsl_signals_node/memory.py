@@ -16,19 +16,34 @@ from typing import Any, Iterator
 from .rules import Missing, Rule, number
 
 # These use up a limit. "unsure" does too: it may have happened.
-COUNTS = ("started", "unsure", "done")
+COUNTS = ("started", "unsure", "done", "drift")
+VERSION = "4"
+UNSETTLED = ("started", "waiting", "unsure", "drift")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS calls(
   id TEXT PRIMARY KEY, agent TEXT, action TEXT, status TEXT, reason TEXT, at REAL,
-  hold_key TEXT, request TEXT, fact TEXT, caller TEXT, asked TEXT, result TEXT);
-CREATE INDEX IF NOT EXISTS calls_by_key ON calls(hold_key, status, at);
+  request TEXT, fact TEXT, caller TEXT, asked TEXT, result TEXT,
+  in_case TEXT, happened TEXT, checked_by TEXT, really TEXT);
+CREATE INDEX IF NOT EXISTS calls_by_case ON calls(in_case);
+CREATE INDEX IF NOT EXISTS calls_by_status ON calls(agent, status);
+CREATE TABLE IF NOT EXISTS marks(call_id TEXT, key TEXT, kind TEXT, PRIMARY KEY(call_id, key, kind));
+CREATE INDEX IF NOT EXISTS marks_by_key ON marks(key, kind);
 CREATE TABLE IF NOT EXISTS measures(id TEXT PRIMARY KEY, action TEXT, add_up TEXT, for_each TEXT);
 CREATE TABLE IF NOT EXISTS usage(call_id TEXT, measure TEXT, key TEXT, size TEXT, PRIMARY KEY(call_id, measure));
 CREATE INDEX IF NOT EXISTS usage_by_key ON usage(measure, key);
-CREATE TABLE IF NOT EXISTS holds(key TEXT PRIMARY KEY, why TEXT, placed_by TEXT, at REAL, entry TEXT);
+CREATE TABLE IF NOT EXISTS holds(key TEXT PRIMARY KEY, why TEXT, placed_by TEXT, at REAL, entry TEXT, agent TEXT);
 CREATE TABLE IF NOT EXISTS releases(key TEXT PRIMARY KEY, upto INTEGER);
-CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, agent TEXT, caller TEXT, status TEXT, messages TEXT);
+CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, agent TEXT, caller TEXT, status TEXT, messages TEXT, turn INTEGER, at REAL,
+  in_case TEXT);
+CREATE INDEX IF NOT EXISTS runs_by_case ON runs(in_case, agent);
+CREATE INDEX IF NOT EXISTS calls_by_caller ON calls(caller);
+CREATE TABLE IF NOT EXISTS cases(id TEXT, agent TEXT, state TEXT, asked_by TEXT, through TEXT, agents TEXT, so_far TEXT,
+  PRIMARY KEY(id, agent));
+CREATE TABLE IF NOT EXISTS handovers(id TEXT, side TEXT, agent TEXT, in_case TEXT, other TEXT, answer TEXT, why TEXT,
+  letter TEXT, asked_back INTEGER, PRIMARY KEY(id, side));
+CREATE INDEX IF NOT EXISTS handovers_by_agent ON handovers(agent, side, answer);
+CREATE TABLE IF NOT EXISTS agents(name TEXT PRIMARY KEY, identity TEXT, rules TEXT);
 CREATE TABLE IF NOT EXISTS about(name TEXT PRIMARY KEY, value TEXT);
 """
 
@@ -106,7 +121,10 @@ def _key_text(value: Any) -> str:
 def _tally(db: sqlite3.Connection, call: sqlite3.Row, measure: str, rule: Rule) -> None:
     values = {k: unpack(call[k]) for k in ("request", "fact", "caller")}
     try:
-        key, size = _key_text(rule.key(values)), str(rule.size(values))
+        key, size = _key_text(rule.key(values)), rule.size(values)
+        if call["status"] in ("drift", "done"):     # more may really have gone than was allowed
+            size = max(size, number(unpack(call["really"] or "{}").get(rule.add_up)) or size)
+        size = str(size)
     except Missing:
         key = size = None                           # can't be placed, so used() will ask a person
     db.execute("INSERT OR REPLACE INTO usage VALUES(?,?,?,?)", (call["id"], measure, key, size))

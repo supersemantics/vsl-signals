@@ -7,10 +7,10 @@ from typing import Any
 
 
 class DidNotHappen(Exception):
-    """An action raises this when it is certain nothing happened.
+    """Raised by `run` or `happened` when it is certain nothing happened, or ever will.
 
     Any other error means the outcome is unknown, so its share of every
-    limit stays used until someone settles it.
+    limit stays used until it is settled.
     """
 
 
@@ -36,6 +36,13 @@ class Action:
     fact_names     every name `facts` returns.
     risky          True unless it changes nothing. A risky action needs a rule.
     safe_to_retry  True only if repeating the same Call.id cannot do it twice.
+    happened       how to find out what really happened, after running:
+                     a function: happened(call) -> dict from the other system,
+                       or None if it shows nothing yet
+                     "ask a person": a person must say
+                     None: there is nothing to check it against
+    happened_names every name `happened` returns. The rules say what is right:
+                   require = "happened.amount == request.amount"
     """
 
     name: str
@@ -46,3 +53,6 @@ class Action:
     fact_names: tuple[str, ...] = ()
     risky: bool = True
     safe_to_retry: bool = False
+    happened: Callable[[Call], Mapping[str, Any] | None] | str | None = None
+    happened_names: tuple[str, ...] = ()
+    hands_over_to: str | None = None        # set by hand_over_to()

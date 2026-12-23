@@ -29,11 +29,11 @@ def test_only_the_named_person_can_release(tmp_path):
             node.release(key, proof, why="please")
     with pytest.raises(ValueError):
         node.release(key, "lead-proof", why=" ")
-    assert not node._evidence.ledger.audit().all_passed         # an open hold shows in the audit
+    assert not node.ledger.audit().all_passed         # an open hold shows in the audit
     node.release(key, "lead-proof", why="Spoke to the customer")
     assert refund(node, "A1", 10).status == "done"
     assert refund(node, "B1", 5).status == "refused" and not node.holds()   # the count started again
-    assert node._evidence.ledger.audit().all_passed
+    assert node.ledger.audit().all_passed
 
 
 def test_refusals_stop_counting_when_the_business_says(tmp_path):
@@ -113,3 +113,15 @@ def test_no_personal_details_in_the_permanent_record(tmp_path):
     refund(node, "B1", 77)
     text = (tmp_path / "state" / "evidence.jsonl").read_text()
     assert '"ana"' not in text and "77" not in [w.strip('",:{} ') for w in text.split()] and "A1" not in text
+
+
+def test_only_the_agent_that_placed_a_hold_can_have_it_released(tmp_path):
+    from shop import rules
+    one = shop(tmp_path)
+    two = shop(tmp_path, name="two", book=rules(people={"approve": ["Someone else"], "release": ["Someone else"]}))
+    for _ in range(3):
+        refund(one, "B1", 5)
+    key = one.holds()[0]["key"]
+    with pytest.raises(PermissionError, match="agent placed this hold"):
+        two.release(key, "other-proof", why="x")
+    one.release(key, "lead-proof", why="ok")

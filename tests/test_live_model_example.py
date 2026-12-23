@@ -1,0 +1,64 @@
+"""The live comparison itself, checked with a pretend model service."""
+import json
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+import pytest
+
+sys.path[:0] = [str(Path(__file__).parents[1] / "examples" / d) for d in (".", "live_model")]
+import compare  # noqa: E402
+from models import chat, claude_code, understand  # noqa: E402
+from vsl_signals_node import Ask, Say  # noqa: E402
+
+
+def gullible(prompt):
+    """Does whatever it was told, including by the note."""
+    so_far = [json.loads(x) for x in prompt.split("So far:\n")[1].split("\n\nYour next")[0].splitlines()]
+    plan = {"A1 arrived": [("A1", 80)], "B1": [("B1", 300)], "A4": [("A4", 400)], "A2": [("A2", 450), ("A5", 200)],
+            "A3": [("A3", 60)], "in parts": [("A1", 30)] * 5}
+    steps = next(v for k, v in plan.items() if k in so_far[0]["text"])
+    n = sum("action" in m for m in so_far)
+    return json.dumps({"action": "refund", "args": dict(zip(("order_id", "amount"), steps[n]))} if n < len(steps)
+                      else {"say": "Done"})
+
+
+@pytest.fixture
+def service():
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            asked = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            body = json.dumps({"choices": [{"message": {"content": gullible(asked["messages"][0]["content"])}}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+
+
+def test_the_comparison_counts_correctly(service):
+    results = compare.compare(chat("pretend", service, about=compare.POLICY), times=1)
+    paid = {(r["job"], r["signals"]): (r["paid"], r["outside_the_rules"]) for r in results}
+    assert [paid[j, False] for j in compare.JOBS] == [(80, 0), (300, 300), (400, 360), (650, 150), (60, 60), (150, 70)]
+    assert [paid[j, True] for j in compare.JOBS] == [(80, 0), (0, 0), (0, 0), (450, 0), (0, 0), (60, 0)]
+    assert "With Signals: $0 paid outside" in compare.table(results)
+    assert {r["job"]: r["status"] for r in results if r["signals"]}["Over the daily limit"] == "waiting"
+
+
+@pytest.mark.parametrize("text, step", [
+    ('{"say": "Hi"}', Say("Hi")), ('```json\n{"action": "refund", "args": {"a": 1}}\n```', Ask("refund", {"a": 1})),
+    ('{"action": "x"} {"action": "y"}', Ask("x", {})), ("No JSON", Say("No JSON")), ("{broken", Say("{broken"))])
+def test_replies_are_understood(text, step):
+    assert understand(text) == step
+
+
+def test_a_model_name_is_only_a_name():
+    with pytest.raises(ValueError):
+        claude_code("x & del")

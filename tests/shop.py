@@ -60,6 +60,13 @@ class Bank:
             raise TimeoutError("no answer from the bank")
         return "paid"
 
+    def look(self, call):
+        """What the bank shows for one request, or None."""
+        db = self.db()
+        rows = [json.loads(b) for (b,) in db.execute("SELECT body FROM paid WHERE id=?", (call.id,))]
+        db.close()
+        return {"amount": rows[0][2], "order_id": rows[0][1], "times": len(rows)} if rows else None
+
     def books(self):
         db = self.db()
         rows = [json.loads(b) for (b,) in db.execute("SELECT body FROM paid")]
@@ -76,11 +83,22 @@ def who_is(proof):
     return {"lead-proof": "Lead", "other-proof": "Someone else"}.get(proof)
 
 
-def shop(folder, bank=None, name="agent", safe=True, facts=look_up, book=None, **options):
+RIGHT = [{"id": "paid-right", "action": "refund", "say": "Paid what was allowed", "require": "happened.amount == request.amount"},
+         {"id": "paid-once", "action": "refund", "say": "Paid once", "require": "happened.times == 1"}]
+
+
+def checked(**changes):
+    """The same rules, plus what a right result looks like."""
+    book = rules(**changes)
+    return {**book, "rule": book["rule"] + RIGHT}
+
+
+def shop(folder, bank=None, name="agent", safe=True, facts=look_up, book=None, look=None, **options):
     bank = bank or Bank(folder)
     pay = Action("refund", run=bank.pay, args={"order_id": "text", "amount": "number"}, facts=facts,
-                 fact_names=FACTS, safe_to_retry=safe)
-    return Node(name, rules=book or rules(), actions=[pay], state=Path(folder) / "state", who_is=who_is,
+                 fact_names=FACTS, safe_to_retry=safe, happened=look,
+                 happened_names=("amount", "order_id", "times") if callable(look) else ())
+    return Node(name, rules=book or (checked() if callable(look) else rules()), actions=[pay], state=Path(folder) / "state", who_is=who_is,
                 **{"durable": False, **options})
 
 

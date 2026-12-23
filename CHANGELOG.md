@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- A Field can be wrapped by a Signals Cluster (`inside=`), and share a memory with Fields on other machines.
+- Needs Signals Node 0.6.
+
 ## 0.1.1 (unreleased)
 
 - Each agent's model is told which of the Field's rules a person can allow an exception to. Needs Signals Node 0.4.1.

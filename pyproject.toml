@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vsl-signals-field"
-version = "0.1.1"
+version = "0.2.0"
 description = "One set of shared rules, limits, holds and people around several Signals Node agents."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
-dependencies = ["vsl-signals-node>=0.4.1,<0.5"]
+dependencies = ["vsl-signals-node>=0.6,<0.7"]
 classifiers = [
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",

@@ -4,7 +4,7 @@ One set of shared rules around several agents.
 
 Each agent is a [Signals Node](https://github.com/supersemantics/vsl-signals-node) with its own rules file. A Field wraps them: one memory, one ledger, and its own rules, limits, holds and people on top. **A Field only adds. Nothing in an agent's own file can loosen it.**
 
-Version 0.1.1 is an early version. It has been tried with one live model, Claude Haiku 5.5, twice each way (`examples/live_model/compare_field.py`). The separate agents paid $1,200 against a team limit of $1,000 they had all been told about. The Field paid $900 and sent the last $300 to a person. The model told Ana the outcome both ways, so the second row of the table below showed no difference there.
+Version 0.2.0 is an early version. It has been tried with one live model, Claude Haiku 5.5, twice each way (`examples/live_model/compare_field.py`). The separate agents paid $1,200 against a team limit of $1,000 they had all been told about. The Field paid $900 and sent the last $300 to a person. The model told Ana the outcome both ways, so the second row of the table below showed no difference there.
 
 ## Why
 
@@ -95,7 +95,7 @@ That agent has to be a Signals Node. A bridge to agents built on other framework
 
 ## What it does not do
 
-- It runs on one machine. Many machines are planned for Signals Cluster.
+- On its own it runs on one machine. For several, use [Signals Cluster](https://github.com/supersemantics/vsl-signals-cluster).
 - A shared limit covers one action. It can't add refunds and vouchers together yet.
 - An agent started through its Field can't be started without it by mistake. Someone who can edit the `state` folder can still get round that. Lock it, as for a Node.
 - Handover letters and ledger entries are not signed yet.

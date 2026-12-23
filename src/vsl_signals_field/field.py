@@ -37,10 +37,14 @@ class Field:
     who_is turns proof of identity into a person's name, as in a Node. The
     people in the Field's file may decide anything in it. The people in an
     agent's own file may decide only what that agent's own rules ask.
+
+    inside is for whatever wraps the Field, such as a Signals Cluster. state is
+    a folder, or a memory object as in a Node. With a memory object, ledger and
+    post must be given too.
     """
 
-    def __init__(self, name: str, *, rules: str | Path | Mapping[str, Any], agents: Iterable[Agent], state: str | Path,
-                 who_is: Callable[[Any], str | None], ledger: Any = None, post: Any = None,
+    def __init__(self, name: str, *, rules: str | Path | Mapping[str, Any], agents: Iterable[Agent], state: Any,
+                 who_is: Callable[[Any], str | None], ledger: Any = None, post: Any = None, inside: Iterable[Any] = (),
                  clock: Callable[[], float] = time.time, durable: bool = True):
         agents = [Agent(a.name, a.rules, tuple(a.actions), a.model, a.most_steps) for a in agents]
         self.name = name
@@ -65,11 +69,17 @@ class Field:
             problems += [f"The Field: {p}" for p in error.problems]
         if problems:
             raise RuleProblem(dict.fromkeys(problems))
-        state = Path(state)
-        state.mkdir(parents=True, exist_ok=True)
-        ledger = FileLedger(state / "evidence.jsonl", fsync=durable) if ledger is None else ledger
+        if callable(getattr(state, "change", None)):
+            if ledger is None or post is None:
+                raise ValueError("A Field with a shared memory needs ledger= and post= too")
+        else:
+            state = Path(state)
+            state.mkdir(parents=True, exist_ok=True)
+            ledger = FileLedger(state / "evidence.jsonl", fsync=durable) if ledger is None else ledger
+            post = post or FolderPost(state / "post")
+        books = [self.rules, *inside]
         self.agents = {a.name: Node(a.name, rules=a.rules, actions=a.actions, state=state, who_is=who_is, model=a.model,
-                                    ledger=ledger, post=post or FolderPost(state / "post"), inside=[self.rules],
+                                    ledger=ledger, post=post, inside=books,
                                     most_steps=a.most_steps, clock=clock, durable=durable) for a in agents}
         self._any = next(iter(self.agents.values()))
 

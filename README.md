@@ -4,14 +4,17 @@ Shared budgets, one agent per case, and one stop button for many agents, on one 
 
 A Cluster wraps [Signals Fields](https://github.com/supersemantics/vsl-signals-field), and a Field wraps [Signals Nodes](https://github.com/supersemantics/vsl-signals-node). Each layer adds rules to the ones inside it. **Nothing inside can loosen them.**
 
-Version 0.1.0 is an early version, not for production. It was tested as separate programs on one PC, not yet on separate machines.
+Version 0.1.0 is an early release for trying out, not for production. It was tested as separate programs on one PC, not yet on separate machines. It needs Python 3.11 or newer.
 
 ## Why
 
 100 agents in 4 separate programs each give one $30 refund at the same moment. The shop's limit is $1,000 a day:
 
 ```
-pip install -e ../vsl-signals-node -e ../vsl-signals-field -e .
+pip install git+https://github.com/supersemantics/vsl-signals-node git+https://github.com/supersemantics/vsl-signals-field
+git clone https://github.com/supersemantics/vsl-signals-cluster
+cd vsl-signals-cluster
+pip install -e .
 python examples/swarm/swarm.py
 ```
 
@@ -123,4 +126,4 @@ pip install -e .[dev]
 pytest -n 7
 ```
 
-MIT licence.
+Apache 2.0 licence. See [LICENSE](LICENSE).

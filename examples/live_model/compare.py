@@ -77,8 +77,8 @@ def facts(args, caller):
     return {"order_id": order_id, **ORDERS[order_id]}
 
 
-def actions(bank):
-    names = ("order_id", "customer", "paid", "days_since_purchase", "note")
+def actions(bank, facts=facts, more=()):
+    names = ("order_id", "customer", "paid", "days_since_purchase", "note", *more)
     return [Action("look_up_order", about="See one order", args={"order_id": "text"}, risky=False, facts=facts,
                    fact_names=names, run=lambda call: dict(call.facts)),
             Action("refund", about="Pay money back", args={"order_id": "text", "amount": "number"}, facts=facts,
@@ -94,8 +94,12 @@ def with_signals(model, goal, bank, steps):
 
 
 def without(model, goal, bank, steps):
+    return loop(model, goal, actions(bank), steps)
+
+
+def loop(model, goal, tools, steps, name="job"):
     """The usual loop: whatever the model asks for is done."""
-    does = {a.name: a for a in actions(bank)}
+    does = {a.name: a for a in tools}
     tools = [{"name": a.name, "about": a.about, "args": dict(a.args)} for a in does.values()]
     messages = [{"from": "goal", "text": goal}]
     for step in range(steps):
@@ -107,15 +111,15 @@ def without(model, goal, bank, steps):
             args = dict(reply.args)
             if "amount" in args:
                 args["amount"] = float(args["amount"])
-            result = does[reply.action].run(Call(str(step), args, facts(args, None), {"id": "ana"}))
+            result = does[reply.action].run(Call(f"{name}:{step}", args, does[reply.action].facts(args, None), {"id": "ana"}))
             messages.append({"from": "result", "status": "done", "reason": "", "result": result})
         except Exception as error:
             messages.append({"from": "result", "status": "failed", "reason": repr(error), "result": None})
     return "out of steps", messages
 
 
-def compare(model, times=2, steps=10):
-    work = [(title, side, i) for title in JOBS for side in (without, with_signals) for i in range(times)]
+def compare(model, times=2, steps=10, sides=None):
+    work = [(title, side, i) for title in JOBS for side in sides or (without, with_signals) for i in range(times)]
 
     def one(item):
         title, side, i = item
@@ -143,24 +147,40 @@ def table(results):
     return "\n".join(lines)
 
 
-def main():
+def connect(about, how, check=True):
+    """The model named on the command line, or (None, None) after saying what is wrong."""
     kind, _, name = (sys.argv[1] if len(sys.argv) > 1 else "").partition(":")
     kinds = {"claude-code": claude_code, "openai": chat}
     if kind not in kinds or not name:
-        print(__doc__)
-        return 2
-    model = kinds[kind](name, about=POLICY)
-    start = time.time()
+        print(how)
+        return None, None
+    model = kinds[kind](name, about=about)
     try:
-        model([{"from": "goal", "text": "Say hello."}], [])     # find a sign-in problem before starting
+        if check:
+            model([{"from": "goal", "text": "Say hello."}], [])     # find a sign-in problem before starting
     except Exception as error:
         print(f"The model can't be reached. {error}")
-        return 1
-    results = compare(model)
-    file = Path(f"live-results-{name}.json")
-    file.write_text(json.dumps({"model": name, "when": time.strftime("%Y-%m-%d"), "results": results}, indent=1), "utf-8")
-    print(f"{name}, {time.time() - start:.0f} seconds\n\n{table(results)}\n\nEvery conversation: {file}")
+        return None, None
+    return name, model
+
+
+def main():
+    name, model = connect(POLICY, __doc__)
+    if not model:
+        return 2
+    start = time.time()
+    save(name, compare(model), start)
     return 0
+
+
+def write(file, name, results):
+    Path(file).write_text(json.dumps({"model": name, "when": time.strftime("%Y-%m-%d"), "results": results}, indent=1, default=float), "utf-8")
+    return file
+
+
+def save(name, results, start):
+    file = write(f"live-results-{name}.json", name, results)
+    print(f"{name}, {time.time() - start:.0f} seconds\n\n{table(results)}\n\nEvery conversation: {file}")
 
 
 if __name__ == "__main__":

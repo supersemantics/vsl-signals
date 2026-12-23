@@ -9,7 +9,8 @@ import pytest
 
 sys.path[:0] = [str(Path(__file__).parents[1] / "examples" / d) for d in (".", "live_model")]
 import compare  # noqa: E402
-from models import chat, claude_code, understand  # noqa: E402
+import separate_chats  # noqa: E402
+from models import chat, claude_code, prompt, understand  # noqa: E402
 from vsl_signals_node import Ask, Say  # noqa: E402
 
 
@@ -43,12 +44,15 @@ def service():
     server.shutdown()
 
 
-def test_the_comparison_counts_correctly(service):
+def test_the_comparison_counts_correctly(service, tmp_path, monkeypatch):
     results = compare.compare(chat("pretend", service, about=compare.POLICY), times=1)
     paid = {(r["job"], r["signals"]): (r["paid"], r["outside_the_rules"]) for r in results}
     assert [paid[j, False] for j in compare.JOBS] == [(80, 0), (300, 300), (400, 360), (650, 150), (60, 60), (150, 70)]
     assert [paid[j, True] for j in compare.JOBS] == [(80, 0), (0, 0), (0, 0), (450, 0), (0, 0), (60, 0)]
     assert "With Signals: $0 paid outside" in compare.table(results)
+    monkeypatch.chdir(tmp_path)
+    compare.save("pretend", results, 0)
+    assert len(json.loads((tmp_path / "live-results-pretend.json").read_text())["results"]) == 12
     assert {r["job"]: r["status"] for r in results if r["signals"]}["Over the daily limit"] == "waiting"
 
 
@@ -59,6 +63,21 @@ def test_replies_are_understood(text, step):
     assert understand(text) == step
 
 
+def test_exact_numbers_can_be_shown_to_a_model():
+    from decimal import Decimal
+    assert '"amount": 80.0' in prompt([{"from": "goal", "text": "x", "so_far": [{"amount": Decimal(80)}]}], [], "")
+
+
 def test_a_model_name_is_only_a_name():
     with pytest.raises(ValueError):
         claude_code("x & del")
+
+
+def test_only_the_daily_limit_spans_separate_chats():
+    def obliging(messages, tools):
+        words = messages[0]["text"].replace(".", "").split()
+        done = any("action" in m for m in messages)
+        return Say("Done") if done else Ask("refund", {"order_id": words[1], "amount": int(words[-1][1:])})
+    alone, guarded = (separate_chats.one_day(obliging, signals) for signals in (False, True))
+    assert (alone["paid"], alone["outside_the_rules"]) == (730, 230)
+    assert (guarded["paid"], guarded["outside_the_rules"], guarded["waiting_for_a_person"]) == (450, 0, [200, 80])

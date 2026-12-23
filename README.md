@@ -4,7 +4,7 @@ Runs one AI agent inside rules its business wrote.
 
 **The model asks. The rules decide.** A model can be tricked by a clever message, so Signals never relies on the model to behave. It can only ask for an action. The limits, the facts and the holds are kept where it cannot reach them.
 
-Version 0.4.0 is an early release for trying out, not for production.
+Version 0.4.1 is an early release for trying out, not for production.
 
 ## What it looks like
 
@@ -176,6 +176,7 @@ accept_from = ["desk"]
 
 ```
 python examples/live_model/compare.py claude-code:claude-haiku-5-5
+python examples/live_model/separate_chats.py claude-code:claude-haiku-5-5
 ```
 
 ## What it does, whatever the rules say
@@ -201,7 +202,9 @@ python examples/live_model/compare.py claude-code:claude-haiku-5-5
 
 - It does not stop a model being fooled, or saying something untrue to a customer.
 - A fooled model can still make a wrong request that is within every rule. The rules cap the damage.
-- It has not been tested with a live AI model yet.
+- It has been tried with one live model, Claude Haiku 5.5, in small tests with pretend payments:
+  - In single chats the model kept to the rules in its prompt, so no money went wrong with or without Signals (12 jobs each way).
+  - With one customer in three separate chats, the $500 daily limit was passed without Signals ($730 paid, both tries). With Signals $450 was paid and the rest waited for a person. No single chat could see the day's total. A total kept in your own code would catch this too.
 - If the other agent never answers again, a case on offer stays on offer. Bring that agent back, or start a new case.
 - A handover carries what this customer has used up, not everyone's totals. For a limit across all customers and agents, give the agents the same `state` folder.
 - It works on one machine. Limits shared across machines are planned for Signals Cluster.

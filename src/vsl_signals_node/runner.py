@@ -99,11 +99,17 @@ def _news(node, run_id: str, messages: list[dict[str, Any]]) -> list[dict[str, A
     return news
 
 
+def _tool(node, action) -> dict[str, Any]:
+    """What the model is told about an action, including when it's worth asking although a rule is in the way."""
+    ask = [r.say for b in node.books for r in b.before(action.name) if r.otherwise == "ask a person"]
+    return {"name": action.name, "about": action.about, "args": dict(action.args), **({"a_person_can_allow": ask} if ask else {})}
+
+
 def carry_on(node, run_id: str) -> Run:
     """Take a job as far as it can go now."""
     row = node._memory.rows("SELECT * FROM runs WHERE id=?", run_id)[0]
     caller, messages, status, turn = unpack(row["caller"]), unpack(row["messages"]), row["status"], row["turn"]
-    tools = [{"name": a.name, "about": a.about, "args": dict(a.args)} for a in node._actions.values()]
+    tools = [_tool(node, a) for a in node._actions.values()]
 
     def now() -> Run:
         return _view(node, node._memory.rows("SELECT * FROM runs WHERE id=?", run_id)[0])

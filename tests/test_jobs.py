@@ -182,3 +182,19 @@ def test_a_slow_copy_does_not_overwrite_a_faster_one(tmp_path, bank):
         return Say("something else")
     run = shop(tmp_path, bank, look=bank.look, model=slow_model).run("x", caller=ANA, run_id="j")
     assert finished[0].status == "finished" and run.messages == finished[0].messages and len(bank.books()) == 1
+
+
+def test_the_model_is_told_what_a_person_can_allow(tmp_path):
+    from shop import shop as make
+    from vsl_signals_node import Say as Stop
+    seen = {}
+
+    def model(messages, tools):
+        seen.update({t["name"]: t.get("a_person_can_allow") for t in tools})
+        return Stop("ok")
+    node = make(tmp_path, model=model)
+    node.run("x", caller={"id": "ana"})
+    expected = [r.say for r in node.rules.before("refund") if r.otherwise == "ask a person"]
+    assert expected and seen["refund"] == expected
+    assert all(v is None for k, v in seen.items() if not any(
+        r.otherwise == "ask a person" for r in node.rules.before(k)))

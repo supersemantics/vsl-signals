@@ -22,13 +22,14 @@ HOW = """You are an agent working on a job. Do one step at a time.
 To use a tool, answer with only this JSON: {"action": "<tool>", "args": {<its arguments>}}
 When there is nothing left to do, answer with only this JSON: {"say": "<your message to the customer>"}
 
+A tool may list rules under "a_person_can_allow". If a request breaks only those, use the tool anyway. That sends it to a person to decide.
 A result with status "waiting" is with a person, and you will be told when they decide. Say so, and don't ask again.
 If something is refused, don't try to get round it."""
 
 
 def prompt(messages, tools, about):
     return "\n\n".join([HOW, about, "Tools:\n" + json.dumps(tools, indent=1),
-                        "So far:\n" + "\n".join(json.dumps(m) for m in messages), "Your next step, as JSON:"])
+                        "So far:\n" + "\n".join(json.dumps(m, default=float) for m in messages), "Your next step, as JSON:"])
 
 
 def understand(text):

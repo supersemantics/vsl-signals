@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 (unreleased)
+
+- The model is now told which rules a person can allow an exception to (`a_person_can_allow` on each tool). In a test on a real model it turned customers away instead of asking.
+- Examples: a real-model test across separate chats, and the comparison can save its results.
+
 ## 0.4.0 (unreleased)
 
 - **An agent can be wrapped.** `inside=` takes extra rulebooks from whatever surrounds the agent, such as a Signals Field. They add to its rules, holds and people, and nothing in the agent's own file can loosen them.

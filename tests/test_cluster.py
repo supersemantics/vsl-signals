@@ -531,3 +531,12 @@ def test_dead_lines_are_not_tried_one_by_one(tmp_path, rules):
         start = time.monotonic()
         to.ask({"do": "last"})
         assert time.monotonic() - start < 4
+
+
+def test_the_vocabulary_is_the_same_in_all_three_repos():
+    """Edit the Node's copy and copy it to the other two. Needs the three folders side by side."""
+    here = Path(__file__).parents[1]
+    copies = [here.parent / f"vsl-signals-{r}" / "VOCABULARY.md" for r in ("node", "field", "cluster")]
+    if not all(c.exists() for c in copies):
+        pytest.skip("the other repos are not beside this one")
+    assert len({c.read_text(encoding="utf-8") for c in copies}) == 1

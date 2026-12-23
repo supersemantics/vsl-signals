@@ -62,7 +62,7 @@ Rules are written as in a Node. `[job]` and `outside` work as in a Field. An age
 
 ## In VSL terms
 
-Every agent is a **Constituent** of the Cluster. The Cluster's rules are **Cluster Pre-Nodes** and **Cluster Invariants**: they look at what all agents do in total. What they prevent is a **Cluster Inadmissible State**, where every agent kept its own rules and the group still broke the limit. `cluster.stop` is a **Terminal State** for everyone. [VOCABULARY.md](VOCABULARY.md) explains the Cluster's words. The rest are in the [Node](https://github.com/supersemantics/vsl-signals-node/blob/main/VOCABULARY.md) and [Field](https://github.com/supersemantics/vsl-signals-field/blob/main/VOCABULARY.md) vocabularies.
+Every agent is a **Constituent** of the Cluster. The Cluster's rules are **Cluster Pre-Nodes** and **Cluster Invariants**: they look at what all agents do in total. What they prevent is a **Cluster Inadmissible State**, where every agent kept its own rules and the group still broke the limit. `cluster.stop` is a **Terminal State** for everyone. [VOCABULARY.md](VOCABULARY.md) explains every term for Node, Field and Cluster, and says where Signals doesn't fully match VSL yet.
 
 ## On one machine
 

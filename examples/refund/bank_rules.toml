@@ -1,0 +1,68 @@
+# Written by the business. Change any value, or add a rule. No code changes.
+business = "Bank"
+if_a_fact_is_missing = "ask a person"
+
+[[rule]]
+id = "REF-01"
+action = "refund"
+say = "Only refund the customer who bought it"
+why = "The money was never anyone else's."
+require = "fact.customer == caller.id"
+prevents = ["DC-E3"]
+
+[[rule]]
+id = "REF-02"
+action = "refund"
+say = "Refunds on an order never add up to more than was paid"
+why = "You cannot give back more than you received."
+add_up = "request.amount"
+for_each = "fact.order_id"
+never_more_than = "fact.paid"
+prevents = ["DC-E1"]
+
+[[rule]]
+id = "REF-03"
+action = "refund"
+say = "A customer can get back at most $100 a day"
+why = "Small amounts add up."
+add_up = "request.amount"
+for_each = "caller.id"
+within = "1 day"
+never_more_than = 100
+otherwise = "refuse"
+prevents = ["DC-E1"]
+
+[[rule]]
+id = "REF-04"
+action = "refund"
+say = "All agents together refund at most $2,000 a day"
+why = "Each refund can be fine while the total is not."
+add_up = "request.amount"
+for_each = "everyone"
+within = "1 day"
+never_more_than = 2000
+otherwise = "ask a person"
+prevents = ["DC-E1"]
+
+# This bank's own rule.
+[[rule]]
+id = "REF-05"
+action = "refund"
+say = "No refunds after 60 days"
+why = "Our returns policy."
+require = "fact.days_since_purchase <= 60"
+
+[[rule]]
+id = "ORD-01"
+action = "look_up_order"
+say = "Only show a customer their own orders"
+why = "Orders hold personal details."
+require = "fact.customer == caller.id"
+
+[hold]
+after_refusals = 2
+applies_to = "caller.id"
+
+[people]
+approve = ["Fraud team"]
+release = ["Fraud team"]

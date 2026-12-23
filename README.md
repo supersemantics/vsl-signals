@@ -83,7 +83,7 @@ Mistakes in any of the files, including two agents that disagree about a handove
 
 ## In VSL terms
 
-A Field's rules are **Field Pre-Nodes** and **Field Invariants**: they are checked on top of each agent's own. A hold on the Field is a **Terminal State** for every agent in it, and its `[people]` are the **Governance Authority**. [VOCABULARY.md](VOCABULARY.md) explains the Field's words. The rest are in the [Node](https://github.com/supersemantics/vsl-signals-node/blob/main/VOCABULARY.md) and [Cluster](https://github.com/supersemantics/vsl-signals-cluster/blob/main/VOCABULARY.md) vocabularies.
+A Field's rules are **Field Pre-Nodes** and **Field Invariants**: they are checked on top of each agent's own. A hold on the Field is a **Terminal State** for every agent in it, and its `[people]` are the **Governance Authority**. [VOCABULARY.md](VOCABULARY.md) explains every term for Node, Field and Cluster, and says where Signals doesn't fully match VSL yet.
 
 ## Who decides what
 

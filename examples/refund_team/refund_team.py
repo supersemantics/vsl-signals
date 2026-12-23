@@ -81,8 +81,10 @@ def messages_model(messages, tools):
                                      else "We can't refund this order."})
 
 
-def team(bank, outbox):
-    """The three agents, whoever runs them."""
+def team(bank, outbox, models=None):
+    """The three agents, whoever runs them. `models` replaces the fixed scripts."""
+    models = models or {"desk": desk_model, "payments": payments_model, "messages": messages_model}
+
     def write(call):
         outbox.setdefault(call.id, (call.caller["id"], call.args["text"]))
 
@@ -91,24 +93,24 @@ def team(bank, outbox):
             Action("look_up_order", about="See one order", args={"order_id": "text"}, risky=False,
                    facts=order_facts, fact_names=FACTS, run=lambda call: dict(call.facts)),
             hand_over_to("payments", args={"order_id": "text"}, facts=order_facts, fact_names=FACTS),
-            hand_over_to("messages")], desk_model),
+            hand_over_to("messages")], models["desk"]),
         Agent("payments", HERE / "payments_rules.toml", [
             Action("refund", about="Pay money back", args={"order_id": "text", "amount": "number"},
                    facts=order_facts, fact_names=FACTS, run=bank.pay, safe_to_retry=True,
                    happened=bank.look_up, happened_names=("customer", "amount")),
-            hand_over_to("messages")], payments_model),
+            hand_over_to("messages")], models["payments"]),
         Agent("messages", HERE / "messages_rules.toml", [
             Action("write_to_customer", about="Send the customer a message", args={"text": "text"}, run=write,
                    safe_to_retry=True, fact_names=("already_written",),
                    facts=lambda args, caller: {"already_written": any(to == caller["id"] for to, _ in outbox.values())})],
-              messages_model),
+              models["messages"]),
     ]
 
 
-def on_their_own(folder, bank, outbox):
+def on_their_own(folder, bank, outbox, models=None):
     """Separate Nodes, each with its own memory. Returns a function that runs one job."""
     nodes = [Node(a.name, rules=a.rules, actions=a.actions, model=a.model, state=Path(folder) / a.name,
-                  who_is=PEOPLE.get, post=FolderPost(Path(folder) / "post")) for a in team(bank, outbox)]
+                  who_is=PEOPLE.get, post=FolderPost(Path(folder) / "post")) for a in team(bank, outbox, models)]
 
     def job(goal, who, case):
         nodes[0].run(goal, caller={"id": who}, run_id=case)
@@ -118,8 +120,8 @@ def on_their_own(folder, bank, outbox):
     return job
 
 
-def as_a_field(folder, bank, outbox):
-    field = Field("refund team", rules=HERE / "field_rules.toml", agents=team(bank, outbox), state=folder, who_is=PEOPLE.get)
+def as_a_field(folder, bank, outbox, models=None):
+    field = Field("refund team", rules=HERE / "field_rules.toml", agents=team(bank, outbox, models), state=folder, who_is=PEOPLE.get)
 
     def job(goal, who, case):
         field.run(goal, caller={"id": who}, case=case)

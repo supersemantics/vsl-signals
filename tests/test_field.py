@@ -368,3 +368,26 @@ def test_the_example(tmp_path):
     assert "Paid in all: $1200" in alone and "customer told: nothing" in alone.splitlines()[-3] + alone.splitlines()[-2] + alone.splitlines()[-4], done.stderr
     assert "Paid in all: $900" in together and "customer told: We can't refund this order." in together
     assert "The Head of support approves it. Paid in all: $1200, and dan is told" in together
+
+
+def test_the_model_is_told_what_the_fields_people_can_allow(tmp_path):
+    seen = []
+
+    def model(messages, tools):
+        seen.extend(tools)
+        return Say("ok")
+    f = Field("team", rules=shared(LIMIT, agents={"one": {}}), state=tmp_path, who_is=PEOPLE.get, durable=False,
+              agents=[Agent("one", own(), [pay(Bank())], model)])
+    f.run("x", caller=ANA)
+    assert seen[0]["a_person_can_allow"] == ["own ask", "team total"]
+
+
+@pytest.mark.skipif(not (Path(__file__).parents[2] / "vsl-signals-node" / "examples").exists(), reason="needs the Node folder beside this one")
+def test_the_real_model_comparison_counts_correctly():
+    sys.path.insert(0, str(Path(__file__).parents[1] / "examples" / "live_model"))
+    import compare_field
+    shop = compare_field.shop
+    models = {"desk": shop.desk_model, "payments": shop.payments_model, "messages": shop.messages_model}
+    alone, together = (compare_field.one_day(build, models) for build in (shop.on_their_own, shop.as_a_field))
+    assert (alone["paid"], together["paid"], together["waiting_for_a_person"]) == (1200, 900, [("dan", 300)])
+    assert not alone["cases"][3]["told"] and together["cases"][3]["told"]

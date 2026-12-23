@@ -1,4 +1,4 @@
-# Signals Node Agent
+# Signals Node
 
 > **Coding agents (Claude Code, Codex and others): read [AGENTS.md](AGENTS.md) before you build anything.** It says how, and what never to do.
 
@@ -6,7 +6,7 @@ Runs one AI agent inside rules its business wrote.
 
 **The model asks. The rules decide.** A model can be tricked by a clever message, so Signals never relies on the model to behave. It can only ask for an action. The limits, the facts and the holds are kept where it cannot reach them.
 
-Version 0.6.0 is an early release for trying out, not for production.
+Version 0.6.0 is an early release for trying out, not for production. It needs Python 3.11 or newer.
 
 ## What it looks like
 
@@ -62,6 +62,8 @@ node.run("I'd like my money back for order A1", caller={"id": "ana"})
 ## Try it
 
 ```
+git clone https://github.com/supersemantics/vsl-signals-node
+cd vsl-signals-node
 pip install -e .
 python examples/refund/refund_agent.py
 ```
@@ -206,8 +208,7 @@ python examples/live_model/separate_chats.py claude-code:claude-haiku-5-5
 - **Sign-in.** `caller` and `who_is` must come from your own sign-in, never from the model.
 - **True facts.** Signals checks rules against what your `facts` and `happened` functions return. Return the ID from your system, not the one the model typed.
 - **A provider that pays each request ID once,** if you set `safe_to_retry=True`. Otherwise a crash part-way goes to a person to check.
-- **A locked `state` folder and ledger.** Anyone who can edit `memory.db` can change the limits already used. Someone who can rewrite both it and the ledger can hide what they did, because entries are not signed yet. It holds customer details in `memory.db`.
-
+- **A locked `state` folder and ledger.** Anyone who can edit `memory.db` can change the limits already used. Someone who can rewrite both it and the ledger can hide what they did, because entries are not signed yet. `memory.db` holds customer details.
 - **A locked post folder or queue.** Letters are not signed yet, so whoever can write there can speak for any agent. They hold customer details. Use it between agents you run yourself, not between companies.
 
 ## What it does not do
@@ -235,4 +236,4 @@ pip install -e .[dev]
 pytest -n 8
 ```
 
-MIT licence.
+Apache 2.0 licence. See [LICENSE](LICENSE).

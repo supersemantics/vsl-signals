@@ -7,11 +7,11 @@ name = "vsl-signals-node"
 version = "0.6.0"
 description = "Runs one AI agent inside rules its business wrote. The model asks, the rules decide."
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
 dependencies = ["super-semantics-vsl>=0.5,<0.6"]
 classifiers = [
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
     "Development Status :: 3 - Alpha",
 ]
@@ -21,6 +21,9 @@ signals-check = "vsl_signals_node.check:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "pytest-xdist>=3"]
+
+[project.urls]
+Repository = "https://github.com/supersemantics/vsl-signals-node"
 
 [tool.setuptools.packages.find]
 where = ["src"]

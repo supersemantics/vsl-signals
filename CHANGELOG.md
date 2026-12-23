@@ -1,13 +1,13 @@
 # Changelog
 
-## 0.6.0 (unreleased)
+## 0.6.0 (2026-12-23)
 
 - `state` can be a memory object, so a Signals Cluster can share one memory between machines.
 - One agent per case: among agents that share a memory, whoever began a case has it until it is handed over. Before, two could work on the same case ID.
 - What a Field's `[job]` asks for now counts only work done by that Field's agents.
 - Memory made by earlier versions cannot be opened.
 
-## 0.5.0 (unreleased)
+## 0.5.0
 
 - **`signals-check rules.toml agent.py`** says what is wrong or needs confirming before anything runs, and reads each rule back in words.
 - **`[[example]]`** in a rules file: the business's own cases, which `signals-check` tries against the rules.
@@ -15,18 +15,18 @@
 - **`"whole number"`** as a kind of argument, for days or items. A part number is turned away before anything happens.
 - `AGENTS.md` for coding agents, `RULES_FORM.md` for the business, and `examples/start_here` to copy.
 
-## 0.4.1 (unreleased)
+## 0.4.1
 
 - The model is now told which rules a person can allow an exception to (`a_person_can_allow` on each tool). In a test on a real model it turned customers away instead of asking.
 - Examples: a real-model test across separate chats, and the comparison can save its results.
 
-## 0.4.0 (unreleased)
+## 0.4.0
 
 - **An agent can be wrapped.** `inside=` takes extra rulebooks from whatever surrounds the agent, such as a Signals Field. They add to its rules, holds and people, and nothing in the agent's own file can loosen them.
 - Fixed: when agents shared a `state` folder, one agent's people could release a hold that another agent's rules had placed. Now only the people of the agent that placed it can.
 - Memory made by earlier versions cannot be opened.
 
-## 0.3.0 (unreleased)
+## 0.3.0
 
 - **Handovers between separately built agents.** `hand_over_to("payments")` is an action your rules control. One agent has a case at all times, through crashes and lost, late or repeated letters. Who asked, the path taken, used limits and refusals go with it.
 - `[handover] accept_from` lists who may hand an agent a case. `node.take_back(case)` asks for one back.
@@ -35,7 +35,7 @@
 - `examples/three_agents` shows one refund across a service desk, payments and messages.
 - Memory made by earlier versions cannot be opened.
 
-## 0.2.0 (unreleased)
+## 0.2.0
 
 - **Finds out what really happened.** An action can name how to check its result (`happened`), and the business writes what a right result is: `require = "happened.amount == request.amount"`. Results are `done`, `drift` or `unsure`. Drift holds the agent until a named person puts it right.
 - **Your choice of ledger.** `ledger=` takes any VSL-Core store: a JSON file, immudb or your own database. `check_ledger` tests a store you wrote, and `examples/ledgers` has one to copy.
@@ -51,6 +51,6 @@
 - `docs/record-format.md` describes what is written.
 - Memory made by 0.1.0 cannot be opened.
 
-## 0.1.0 (unreleased)
+## 0.1.0
 
 First version: one agent, business-written rules, limits and holds that survive crashes, approval and release by named people, and evidence in VSL-Core's record.

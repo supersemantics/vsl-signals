@@ -62,6 +62,7 @@ tokens_per_day = 3000000
 - **Never write a key in the file.** `key_from` is only the name of an environment variable. If something in the rules looks like a key, even in a comment, the agent doesn't start and the rules can't be approved. It knows the common kinds, not every one.
 - Signals sends a key only to the service it belongs to. It never writes it to the rules, the approval, the ledger or its memory. If your own model function fails, its error goes to your program's log as it is, so don't put keys in error messages.
 - Signals asks for tools the way each service does. If a model can't use tools, add `tools = "as text"`.
+- Claude has been tried live. The OpenAI-style connections have only been tested against a pretend service so far, so try yours with pretend actions first.
 - `reason` is recorded in the ledger. Signals can't tell a good reason from a bad one. That is what the approver is for.
 - Everything in the conversation is sent to the service, so choose one you may send that to.
 

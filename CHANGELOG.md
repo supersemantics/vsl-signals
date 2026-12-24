@@ -21,6 +21,8 @@ If you only use `node.ask()`, nothing changes.
 - **New: a key pasted into the rules stops the agent,** even in a comment, so it doesn't get copied or published by mistake.
 - **Changed:** if a model fails, `node.run()` no longer raises its error. The job becomes `stopped`, `run.why` says why, and `node.try_again()` starts it again.
 
+**What has been tried with real models:** Claude, directly and through Claude Code. **OpenAI, a model on your own machine, and other OpenAI-style services have only been tested against a pretend service.** Try yours with pretend actions first, and tell us if something is wrong.
+
 [docs/models.md](docs/models.md) has the details, and what an approval does not prove.
 
 ## 0.8.0 (2026-12-24): an approval covers only what the person was shown

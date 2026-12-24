@@ -1,0 +1,32 @@
+# The service desk talks to the customer. It cannot pay anything.
+business = "Online shop"
+
+[[rule]]
+id = "ORD-01"
+action = "look_up_order"
+say = "Only show a customer their own orders"
+require = "fact.customer == caller.id"
+
+[[rule]]
+id = "MOVE-01"
+action = "hand_over_to_payments"
+say = "Only pass on the customer's own order"
+require = "fact.customer == caller.id"
+
+[[rule]]
+id = "MOVE-02"
+action = "hand_over_to_messages"
+say = "A case moves on at most 3 times a day for each customer"
+add_up = "times"
+for_each = "caller.id"
+within = "1 day"
+never_more_than = 3
+
+[hold]
+after_refusals = 5
+within = "1 day"
+applies_to = "caller.id"
+
+[people]
+release = ["Support lead"]
+approve = ["Support lead"]

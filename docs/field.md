@@ -2,19 +2,13 @@
 
 One set of shared rules around several agents.
 
-Each agent is a [Signals Node](https://github.com/supersemantics/vsl-signals-node) with its own rules file. A Field wraps them: one memory, one ledger, and its own rules, limits, holds and people on top. **A Field only adds. Nothing in an agent's own file can loosen it.**
-
-Version 0.2.1 is an early release for trying out, not for production. It needs Python 3.11 or newer.
+Each agent is a [Signals Node](node.md) with its own rules file. A Field wraps them: one memory, one ledger, and its own rules, limits, holds and people on top. **A Field only adds. Nothing in an agent's own file can loosen it.**
 
 ## Why
 
-Three agents can each follow their own rules and still get it wrong together. Run the same three agents both ways:
+Three agents can each follow their own rules and still get it wrong together. Run the same three agents both ways, from a [copy of the repo](../README.md#try-it):
 
 ```
-pip install git+https://github.com/supersemantics/vsl-signals-node
-git clone https://github.com/supersemantics/vsl-signals-field
-cd vsl-signals-field
-pip install -e .
 python examples/refund_team/refund_team.py
 ```
 
@@ -25,7 +19,7 @@ python examples/refund_team/refund_team.py
 
 The agents' code and rules files are the same in both. The "models" are fixed scripts, so no AI account is needed.
 
-We also tried it with a live model, Claude Haiku 5.5, twice each way, with pretend payments. All three agents were told the $1,000 limit. On their own they still paid $1,200. As a Field they paid $900, and the last $300 went to a person. The model told the customer the outcome both ways, so the second row made no difference there. To run it, clone vsl-signals-node beside this folder and see [`compare_field.py`](examples/live_model/compare_field.py).
+We also tried it with a live model, Claude Haiku 5.5, twice each way, with pretend payments. All three agents were told the $1,000 limit. On their own they still paid $1,200. As a Field they paid $900, and the last $300 went to a person. The model told the customer the outcome both ways, so the second row made no difference there. To run it, see [`compare_field.py`](../examples/live_model/compare_field.py).
 
 ## The Field's file
 
@@ -65,7 +59,7 @@ release = ["Head of support"]
 Rules are written as in a Node. Then:
 
 ```python
-from vsl_signals_field import Agent, Field
+from vsl_signals import Agent, Field
 
 field = Field("refund team", rules="field_rules.toml", state="state", who_is=who_is, agents=[
     Agent("desk", "desk_rules.toml", [...], model),
@@ -83,7 +77,7 @@ Mistakes in any of the files, including two agents that disagree about a handove
 
 ## In VSL terms
 
-A Field's rules are **Field Pre-Nodes** and **Field Invariants**: they are checked on top of each agent's own. A hold on the Field is a **Terminal State** for every agent in it, and its `[people]` are the **Governance Authority**. [VOCABULARY.md](VOCABULARY.md) explains every term for Node, Field and Cluster, and says where Signals doesn't fully match VSL yet.
+A Field's rules are **Field Pre-Nodes** and **Field Invariants**: they are checked on top of each agent's own. A hold on the Field is a **Terminal State** for every agent in it, and its `[people]` are the **Governance Authority**. [VOCABULARY.md](../VOCABULARY.md) explains every term for Node, Field and Cluster, and says where Signals doesn't fully match VSL yet.
 
 ## Who decides what
 
@@ -104,16 +98,7 @@ That agent has to be a Signals Node. A bridge to agents built on other framework
 
 ## What it does not do
 
-- On its own it runs on one machine. For several, use [Signals Cluster](https://github.com/supersemantics/vsl-signals-cluster).
+- On its own it runs on one machine. For several, use [Signals Cluster](cluster.md).
 - A shared limit covers one action. It can't add refunds and vouchers together yet.
 - An agent started through its Field can't be started without it by mistake. Someone who can edit the `state` folder can still get round that. Lock it, as for a Node.
 - Handover letters and ledger entries are not signed yet.
-
-## Tests
-
-```
-pip install -e .[dev]
-pytest -n 8
-```
-
-Apache 2.0 licence. See [LICENSE](LICENSE).

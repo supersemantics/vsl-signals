@@ -2,19 +2,17 @@
 
 Signals follows VSL, the VERBA Specification Language. A rules file is written in plain words so a business can write it. This page gives the VSL name for each part. The definitions come from [VSL-Core](https://github.com/supersemantics/VSL-Core), which Signals runs on.
 
-This page is the same in all three repos. To change it, edit the copy in [vsl-signals-node](https://github.com/supersemantics/vsl-signals-node/blob/main/VOCABULARY.md) and copy it to the other two.
-
-| Layer | What it governs | Its words | Its repo |
+| Layer | What it governs | Its words | Its page |
 |---|---|---|---|
-| **Node** | One agent | [Node](#node) | [vsl-signals-node](https://github.com/supersemantics/vsl-signals-node) |
-| **Field** | Agents that share rules | [Field](#field) | [vsl-signals-field](https://github.com/supersemantics/vsl-signals-field) |
-| **Cluster** | Many Fields, on one machine or several | [Cluster](#cluster) | [vsl-signals-cluster](https://github.com/supersemantics/vsl-signals-cluster) |
+| **Node** | One agent | [Node](#node) | [docs/node.md](docs/node.md) |
+| **Field** | Agents that share rules | [Field](#field) | [docs/field.md](docs/field.md) |
+| **Cluster** | Many Fields, on one machine or several | [Cluster](#cluster) | [docs/cluster.md](docs/cluster.md) |
 
 A Cluster wraps Fields, and a Field wraps Nodes. Each layer adds rules to the ones inside it and never loosens them.
 
 ## Node
 
-These words apply in every layer. Repo: [vsl-signals-node](https://github.com/supersemantics/vsl-signals-node)
+These words apply in every layer. More: [docs/node.md](docs/node.md)
 
 ### Rules
 
@@ -52,7 +50,7 @@ These words apply in every layer. Repo: [vsl-signals-node](https://github.com/su
 |---|---|---|
 | **Identity Key** | Which agent this is, for good | Made once and kept in the `state` folder |
 | **Instance** | One run of that agent | New each time it starts |
-| **VERBA Ledger** | The chain of records of what was decided and done | `node.ledger`. See [what is written](https://github.com/supersemantics/vsl-signals-node/blob/main/docs/record-format.md) |
+| **VERBA Ledger** | The chain of records of what was decided and done | `node.ledger`. See [what is written](docs/record-format.md) |
 
 ### Kinds of drift
 
@@ -65,7 +63,7 @@ These words apply in every layer. Repo: [vsl-signals-node](https://github.com/su
 
 ## Field
 
-Repo: [vsl-signals-field](https://github.com/supersemantics/vsl-signals-field)
+More: [docs/field.md](docs/field.md)
 
 | Name | What it means | In the Field's file or code |
 |---|---|---|
@@ -84,7 +82,7 @@ In VSL, a Constraint can be understood as a field that behaviour moves in. That 
 
 ## Cluster
 
-Repo: [vsl-signals-cluster](https://github.com/supersemantics/vsl-signals-cluster)
+More: [docs/cluster.md](docs/cluster.md)
 
 | Name | What it means | In the Cluster's file or code |
 |---|---|---|
@@ -92,7 +90,7 @@ Repo: [vsl-signals-cluster](https://github.com/supersemantics/vsl-signals-cluste
 | **Constituent** | An agent that belongs to the Cluster | The agents listed under each `[fields.…]`. Patterns such as `"worker-*"` let them come and go |
 | **Cluster Pre-Node** | Something the Cluster needs before any agent may act, based on what they all do | A rule checked before the action, such as one total for everyone. With `otherwise = "ask a person"`, the Cluster's people can also satisfy it |
 | **Cluster Invariant** | A Constraint on the whole Cluster that can't be bypassed | A rule that refuses, or one about the result |
-| **Cluster Inadmissible State** | An outcome that must not occur across the group, even if every agent kept its own rules | What the Cluster's rules prevent. In the Cluster repo's example, 100 allowed refunds that add up to $3,000 against a $1,000 limit |
+| **Cluster Inadmissible State** | An outcome that must not occur across the group, even if every agent kept its own rules | What the Cluster's rules prevent. In the [swarm example](examples/swarm/swarm.py), 100 allowed refunds that add up to $3,000 against a $1,000 limit |
 | **Cluster Terminal State** | Every agent on every machine stops | `cluster.stop(...)`, or `wrong_result_holds = "cluster"` |
 | **Cluster Governance Authority** | The people who decide for the whole Cluster | `[people]` in the Cluster's file |
 | **Cluster Key** | One identity for the whole group, made from its constituents' Identity Keys | Not built yet. See the end of this page |

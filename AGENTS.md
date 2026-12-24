@@ -1,4 +1,4 @@
-# Building an agent with Signals Node
+# Building an agent with VSL Signals
 
 For a coding agent (Claude Code, Codex and others) asked to build an agent with this library.
 
@@ -68,6 +68,12 @@ The VSL name for each part (Pre-Node, Invariant, Terminal State and so on) is in
 
 ## Running it
 
-`node.resume()` once at the start, `node.run(goal, caller=...)` for each job, and `node.carry_on()` after a person decides and on a timer. For a real model, copy [`examples/models.py`](examples/models.py). Everything else is in the [README](README.md).
+`node.resume()` once at the start, `node.run(goal, caller=...)` for each job, and `node.carry_on()` after a person decides and on a timer. For a real model, copy [`examples/models.py`](examples/models.py). Everything else is in [docs/node.md](docs/node.md).
 
-Several agents that hand cases to each other: see "Handing a case to another agent" in the README.
+## More than one agent
+
+Build one Node first. Add a layer only when the business needs it, and get its rules from the business too:
+
+- **Agents that pass cases to each other:** "Handing a case to another agent" in [docs/node.md](docs/node.md).
+- **A team with a shared limit, shared holds or shared people:** a Field, [docs/field.md](docs/field.md).
+- **Many teams, or several machines:** a Cluster, [docs/cluster.md](docs/cluster.md).

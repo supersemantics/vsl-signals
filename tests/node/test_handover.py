@@ -356,7 +356,7 @@ def test_it_is_checked_before_the_agent_starts(tmp_path, bank):
 def test_two_real_programs_one_killed(tmp_path, who, how):
     code = """
 import os, sys
-sys.path.insert(0, 'tests')
+sys.path.insert(0, 'tests/node')
 from test_handover import *
 who, how = sys.argv[2:]
 class Dies(FolderPost):

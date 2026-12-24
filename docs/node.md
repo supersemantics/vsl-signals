@@ -1,12 +1,8 @@
 # Signals Node
 
-> **Coding agents (Claude Code, Codex and others): read [AGENTS.md](AGENTS.md) before you build anything.** It says how, and what never to do.
-
 Runs one AI agent inside rules its business wrote.
 
 **The model asks. The rules decide.** A model can be tricked by a clever message, so Signals never relies on the model to behave. It can only ask for an action. The limits, the facts and the holds are kept where it cannot reach them.
-
-Version 0.6.1 is an early release for trying out, not for production. It needs Python 3.11 or newer.
 
 ## What it looks like
 
@@ -48,7 +44,7 @@ release = ["Support lead"]
 The developer connects the actions:
 
 ```python
-from vsl_signals_node import Action, Node
+from vsl_signals import Action, Node
 
 node = Node("refund-agent", rules="shop_rules.toml", state="state", who_is=my_sign_in, model=my_model,
             actions=[Action("refund", run=pay, args={"order_id": "text", "amount": "number"},
@@ -62,18 +58,15 @@ node.run("I'd like my money back for order A1", caller={"id": "ana"})
 ## Try it
 
 ```
-git clone https://github.com/supersemantics/vsl-signals-node
-cd vsl-signals-node
-pip install -e .
 python examples/refund/refund_agent.py
 ```
 
-It runs an online shop and a bank on the same code with different rules. No AI account is needed: the model is a fixed script, including one that has been completely fooled. One scenario has a bank that pays 10 times too much and still answers "paid".
+From a [copy of the repo](../README.md#try-it), it runs an online shop and a bank on the same code with different rules. No AI account is needed: the model is a fixed script, including one that has been completely fooled. One scenario has a bank that pays 10 times too much and still answers "paid".
 
 ## Building your own
 
-1. The business fills in [`RULES_FORM.md`](RULES_FORM.md), in its own words.
-2. A developer, or a coding agent such as Claude Code or Codex, copies [`examples/start_here`](examples/start_here) and connects your systems. [`AGENTS.md`](AGENTS.md) tells a coding agent how, and what it must never do.
+1. The business fills in [`RULES_FORM.md`](../RULES_FORM.md), in its own words.
+2. A developer, or a coding agent such as Claude Code or Codex, copies [`examples/start_here`](../examples/start_here) and connects your systems. [`AGENTS.md`](../AGENTS.md) tells a coding agent how, and what it must never do.
 3. `signals-check rules.toml agent.py` says what is wrong or missing before anything runs, tries the business's own examples, and reads each rule back in words. The business should read that part.
 
 A question the business hasn't answered goes in `not_answered` in the rules file. The agent won't start until the list is empty.
@@ -108,7 +101,7 @@ Signals checks the file before the agent starts and lists every problem in plain
 
 A rule checked before the action is a **Pre-Node**, or an **Invariant** if nobody can bypass it. `otherwise` is its **Fallback**. A hold is a **Terminal State**, `[people]` is the **Governance Authority**, and what they decide is a **Human-Authorised Transition**. A request ends in an **Allowed State**, or as **drift**.
 
-[VOCABULARY.md](VOCABULARY.md) explains every term for Node, Field and Cluster, and says where Signals doesn't fully match VSL yet.
+[VOCABULARY.md](../VOCABULARY.md) explains every term for Node, Field and Cluster, and says where Signals doesn't fully match VSL yet.
 
 ## Checking what really happened
 
@@ -138,7 +131,7 @@ Node(..., ledger=ImmuDBLedgerStore("local.jsonl", config))      # immudb
 Node(..., ledger=DatabaseLedger("records.db"))                  # your own database
 ```
 
-For your own database, copy [`examples/ledgers/database_ledger.py`](examples/ledgers/database_ledger.py) and change the SQL. `check_ledger` then tests it, including several agents writing at once. If the ledger can't be written to, nothing happens: the action never runs. [`docs/record-format.md`](docs/record-format.md) lists what is written.
+For your own database, copy [`examples/ledgers/database_ledger.py`](../examples/ledgers/database_ledger.py) and change the SQL. `check_ledger` then tests it, including several agents writing at once. If the ledger can't be written to, nothing happens: the action never runs. [`docs/record-format.md`](record-format.md) lists what is written.
 
 Give your own ledger an `append_many(entries)` as well if you can: each decision is then saved in one go. With immudb, Signals checks the newest entry on each write. `store.sync()` compares every entry, so run it now and then.
 
@@ -188,11 +181,11 @@ accept_from = ["desk"]
 - **Taking it back:** `node.take_back(case)`. It is yours again once the other agent says it never took it, and never sooner.
 - Both sides call `carry_on()` now and then. Letters may be lost, late or repeated. `node.post_trouble` says if they aren't moving.
 
-`FolderPost` keeps letters in a shared folder. For your own queue, write the three methods described in [`post.py`](src/vsl_signals_node/post.py). See it work with three agents: `python examples/three_agents/three_agents.py`
+`FolderPost` keeps letters in a shared folder. For your own queue, write the three methods described in [`post.py`](../src/vsl_signals/node/post.py). See it work with three agents: `python examples/three_agents/three_agents.py`
 
 ## Connecting a real model
 
-[`examples/models.py`](examples/models.py) connects any service with an OpenAI-style chat endpoint, or Claude Code. To compare a real model with and without Signals on six tricky requests:
+[`examples/models.py`](../examples/models.py) connects any service with an OpenAI-style chat endpoint, or Claude Code. To compare a real model with and without Signals on six tricky requests:
 
 ```
 python examples/live_model/compare.py claude-code:claude-haiku-5-5
@@ -231,15 +224,6 @@ python examples/live_model/separate_chats.py claude-code:claude-haiku-5-5
 
 ## Where it fits
 
-Signals has three layers, each wrapping the one before: **Node** (one agent, this repo), **Field** (agents that share a department's rules) and **Cluster** (many agents at once). Field is in [vsl-signals-field](https://github.com/supersemantics/vsl-signals-field), and Cluster in [vsl-signals-cluster](https://github.com/supersemantics/vsl-signals-cluster).
+A Node is the innermost of three layers. A [Field](field.md) wraps several Nodes, and a [Cluster](cluster.md) wraps many Fields.
 
 Everything here works on its own. X-VERBA is a separate assurance layer that can use its records as evidence.
-
-## Tests
-
-```
-pip install -e .[dev]
-pytest -n 8
-```
-
-Apache 2.0 licence. See [LICENSE](LICENSE).

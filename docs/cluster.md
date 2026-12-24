@@ -2,19 +2,15 @@
 
 Shared budgets, one agent per case, and one stop button for many agents, on one machine or several.
 
-A Cluster wraps [Signals Fields](https://github.com/supersemantics/vsl-signals-field), and a Field wraps [Signals Nodes](https://github.com/supersemantics/vsl-signals-node). Each layer adds rules to the ones inside it. **Nothing inside can loosen them.**
+A Cluster wraps [Signals Fields](field.md), and a Field wraps [Signals Nodes](node.md). Each layer adds rules to the ones inside it. **Nothing inside can loosen them.**
 
-Version 0.1.1 is an early release for trying out, not for production. It was tested as separate programs on one PC, not yet on separate machines. It needs Python 3.11 or newer.
+It was tested as separate programs on one PC, not yet on separate machines.
 
 ## Why
 
-100 agents in 4 separate programs each give one $30 refund at the same moment. The shop's limit is $1,000 a day:
+100 agents in 4 separate programs each give one $30 refund at the same moment. The shop's limit is $1,000 a day. From a [copy of the repo](../README.md#try-it):
 
 ```
-pip install git+https://github.com/supersemantics/vsl-signals-node git+https://github.com/supersemantics/vsl-signals-field
-git clone https://github.com/supersemantics/vsl-signals-cluster
-cd vsl-signals-cluster
-pip install -e .
 python examples/swarm/swarm.py
 ```
 
@@ -62,13 +58,12 @@ Rules are written as in a Node. `[job]` and `outside` work as in a Field. An age
 
 ## In VSL terms
 
-Every agent is a **Constituent** of the Cluster. The Cluster's rules are **Cluster Pre-Nodes** and **Cluster Invariants**: they look at what all agents do in total. What they prevent is a **Cluster Inadmissible State**, where every agent kept its own rules and the group still broke the limit. `cluster.stop` is a **Terminal State** for everyone. [VOCABULARY.md](VOCABULARY.md) explains every term for Node, Field and Cluster, and says where Signals doesn't fully match VSL yet.
+Every agent is a **Constituent** of the Cluster. The Cluster's rules are **Cluster Pre-Nodes** and **Cluster Invariants**: they look at what all agents do in total. What they prevent is a **Cluster Inadmissible State**, where every agent kept its own rules and the group still broke the limit. `cluster.stop` is a **Terminal State** for everyone. [VOCABULARY.md](../VOCABULARY.md) explains every term for Node, Field and Cluster, and says where Signals doesn't fully match VSL yet.
 
 ## On one machine
 
 ```python
-from vsl_signals_cluster import Cluster
-from vsl_signals_field import Agent
+from vsl_signals import Agent, Cluster
 
 cluster = Cluster("shop", rules="cluster_rules.toml", state="state", who_is=who_is)
 north = cluster.add("refunds-north", rules="north_rules.toml", agents=[Agent(...), Agent(...)])
@@ -122,12 +117,3 @@ cluster.release("cluster:shop", proof, why="Checked")
 - **Give agents different names.** Don't run the same agent on two machines at once: `resume()` on one could take the other's work for a crash.
 - **Rules are not signed yet**, and neither are ledger entries or letters. Use it between machines you run yourself.
 - A shared limit covers one action. It can't add refunds and vouchers together yet.
-
-## Tests
-
-```
-pip install -e .[dev]
-pytest -n 7
-```
-
-Apache 2.0 licence. See [LICENSE](LICENSE).

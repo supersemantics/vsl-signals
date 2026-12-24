@@ -382,7 +382,6 @@ def test_the_model_is_told_what_the_fields_people_can_allow(tmp_path):
     assert seen[0]["a_person_can_allow"] == ["own ask", "team total"]
 
 
-@pytest.mark.skipif(not (Path(__file__).parents[2] / "vsl-signals-node" / "examples").exists(), reason="needs the Node folder beside this one")
 def test_the_real_model_comparison_counts_correctly():
     sys.path.insert(0, str(Path(__file__).parents[2] / "examples" / "live_model"))
     import compare_field

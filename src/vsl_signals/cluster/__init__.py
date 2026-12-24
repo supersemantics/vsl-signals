@@ -3,5 +3,4 @@ from .cluster import Cluster
 from .hub import Hub
 from .line import HubGone, RulesChanged
 
-__version__ = "0.1.1"
-__all__ = ["Cluster", "Hub", "HubGone", "RulesChanged", "__version__"]
+__all__ = ["Cluster", "Hub", "HubGone", "RulesChanged"]

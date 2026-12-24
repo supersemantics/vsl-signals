@@ -2,7 +2,7 @@
 
     python examples/live_model/compare_field.py claude-code:claude-haiku-5-5
 
-Needs the vsl-signals-node folder beside this one. Both sides get the same
+Both sides get the same
 model, tools, written rules and agents' rules files. All three agents are told
 the team's $1,000 limit in words. Only the Field keeps count of it.
 """
@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent / "refund_team"), str(HERE.parents[2] / "vsl-signals-node" / "examples" / "live_model")]
+sys.path[:0] = [str(HERE.parent / "refund_team"), str(HERE)]
 import refund_team as shop  # noqa: E402
 from compare import connect  # noqa: E402
 

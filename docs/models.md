@@ -135,7 +135,7 @@ signals-approve reviewed rules.toml --by "<name>" --kind ai --found "<what it fo
 
 **What this does not prove:**
 
-- It doesn't prove who typed the name. Anyone who can change these files could write an approval by hand. Keep them where a second person must review changes, such as a protected branch.
+- It doesn't prove who typed the name. Anyone who can change these files could write an approval by hand. [Signed approvals](signing.md) stop that. Without them, keep the files where a second person must review changes, such as a protected branch.
 - It covers the rules, not your code. An approver should know what `agent.py` does too.
 - Which AI helped write the rules is what the author says.
 

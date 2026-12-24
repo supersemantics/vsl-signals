@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.0 (not yet released): signed approvals, ready for quantum computers
+
+**An approval can now be signed by the person who gives it, so nobody can approve rules by editing a file.** It is optional. If you don't set `SIGNALS_APPROVERS`, nothing changes.
+
+- **New: a list of who may approve.** Name it in `SIGNALS_APPROVERS` on the machine that runs the agent. An approval then counts only if someone on the list signed it. A list that is missing or wrong stops the agent.
+- **New: two signatures by default,** today's method (Ed25519) and a quantum-safe one (ML-DSA-65). Both must be right. ML-DSA-44, ML-DSA-87 and ECDSA-P256 can be used too.
+- **New: choose what signs, in one file.** `signing.toml` picks the built-in signer, AWS KMS, Google Cloud KMS or a function of your own. Signals always does the checking itself.
+- **New: `signals-approve key`** makes an approver's key, locked with a password. **`signals-approve envelope`** gives a signed approval to other tools, in the in-toto and DSSE formats.
+- **New: the list can say that whoever wrote the rules may not approve them.**
+- Signing needs `pip install vsl-signals[signed]`, or `[aws]` or `[google]`. Signals itself needs nothing new.
+
+**AWS and Google have been tested with their real client libraries, but not against the live services.** [docs/signing.md](docs/signing.md) has the details, and what a signature does not prove.
+
 ## 0.9.0 (2026-12-25): AI calls are declared, capped, recorded and approved
 
 **An agent with a model does not start until its rules file says which models it may use and why, when each is used, how often to try again, and the most calls it may make. A person must then approve the file.** Before, `node.run()` called whatever function it was given, and the ledger didn't show it.

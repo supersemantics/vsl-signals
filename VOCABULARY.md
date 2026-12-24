@@ -102,7 +102,7 @@ More: [docs/cluster.md](docs/cluster.md)
 
 - **Refusing once** does not start a Terminal State. In VSL, breaking an Invariant does. In Signals the business sets how many refusals start a hold.
 - **Re-Enablement:** `release` needs a named person and a reason. It doesn't ask for a root cause or a rule change, and it writes a Human-Authorised Transition, not a Re-Enablement entry.
-- **Proofing and Binding**, VSL's checks before a new Specification is used, are not here. `signals-check` finds mistakes in a rules file. A person must approve the rules of an agent that uses an AI model, but not of one that doesn't, and the approval doesn't prove who gave it.
+- **Proofing and Binding**, VSL's checks before a new Specification is used, are not here. `signals-check` finds mistakes in a rules file. A person must approve the rules of an agent that uses an AI model, but not of one that doesn't, and the approval doesn't prove who gave it unless it is [signed](docs/signing.md).
 - **Gamma**, VSL's measure of whether governance is strong enough, is not calculated here. VSL-Core's `PreNode` expects a score, so Signals gives it a fixed yes or no and doesn't record it as Gamma. That is the work of X-VERBA, the assurance layer.
 - **Cluster Key:** each agent has its own Identity Key, and the ledger records which Cluster it is inside by name. The Cluster has no key of its own.
 - **VSL-Core's `Cluster` objects** (`Cluster`, `ClusterPreNode`, `ClusterInadmissibleState`) describe a Cluster. Signals doesn't create them. It checks the Cluster's rules with VSL-Core's `PreNode` and `Invariant`, as a Node does.

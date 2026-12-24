@@ -16,7 +16,7 @@ One package, three layers:
 
 A Cluster wraps Fields, and a Field wraps Nodes. Each layer adds rules to the ones inside it. **Nothing inside can loosen them.** Start with a Node, and add a layer when you need it.
 
-Version 0.9.0 is an early release for trying out, not for production. It needs Python 3.11 or newer.
+Version 0.10.0 is an early release for trying out, not for production. It needs Python 3.11 or newer.
 
 ## Install
 
@@ -52,7 +52,7 @@ calls_per_day = 2000
 signals-approve rules.toml agent.py
 ```
 
-An AI may write and review the rules, but only a person approves them. The approval is recorded with the time and a hash of the rules. Change the rules, and they need approving again.
+An AI may write and review the rules, but only a person approves them. The approval is recorded with the time and a hash of the rules. Change the rules, and they need approving again. For approvals nobody can fake by editing a file, have people [sign them](https://github.com/supersemantics/vsl-signals/blob/main/docs/signing.md), with a quantum-safe signature as well as today's kind.
 
 `node.run()` then asks the model for its next step, checks it against the rules, does it if they allow it, and tells the model what happened, until the job is done. Every AI call is recorded: which model, why that one, which try, and the tokens it used.
 
@@ -107,6 +107,7 @@ Rules are written the same way in all three layers.
 ## More
 
 - [docs/models.md](https://github.com/supersemantics/vsl-signals/blob/main/docs/models.md): AI models, retries, caps and approval
+- [docs/signing.md](https://github.com/supersemantics/vsl-signals/blob/main/docs/signing.md): signed approvals, built in or with AWS, Google or your own service
 - [VOCABULARY.md](https://github.com/supersemantics/vsl-signals/blob/main/VOCABULARY.md): the VSL name for each part, and where Signals doesn't fully match VSL yet
 - [docs/record-format.md](https://github.com/supersemantics/vsl-signals/blob/main/docs/record-format.md): what is written to the ledger
 - [CHANGELOG.md](https://github.com/supersemantics/vsl-signals/blob/main/CHANGELOG.md): what changed, and how to move from the three separate packages

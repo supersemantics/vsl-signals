@@ -25,7 +25,7 @@ Entries about a request also carry `origin`:
 |---|---|---|
 | The agent starts | `write_monitor` | `started`: agent name, rules fingerprint, `format`, `signing`, and `inside`: what wraps it, if anything |
 | The rules are new or changed | `write(SPECIFICATION_UPDATE)` | `business`, `rules_sha256`, `models` (each one's `id`, `provider`, `name`, `reason`, `use_when`, `most_tries` and `tried_again_if`) and the caps in `ai_calls`, both added in 0.9.0, and `level` for rules that wrap the agent. Those rules' names start with it: `field:shop/TEAM-01` |
-| A person's approval of the rules is new (added in 0.9.0) | `write(HUMAN_AUTHORISED_TRANSITION)` | `person`, `did`, and `approval`: `rules_hash`, who wrote, reviewed and approved the rules, and when. It answers the entry for those rules |
+| A person's approval of the rules is new (added in 0.9.0) | `write(HUMAN_AUTHORISED_TRANSITION)` | `person`, `did`, and `approval`: `rules_hash`, who wrote, reviewed and approved the rules, and when. If it was signed, `signatures` has each one's `method`, `key` (the SHA-256 of the public key) and `signature` (added in 0.10.0). It answers the entry for those rules |
 | An AI call is about to be made (added in 0.9.0) | `write_gate_decision` | Whether the cap has room, for the agent and for each level that has a cap |
 | An AI call ended (added in 0.9.0) | `write_action` | `ai_call`: `model`, `provider`, `name`, `used_when`, `try`, `became`, `tokens_in`, `tokens_out`, `answered_by`. The action is `ask the AI` |
 | A rule is checked, before the action | `write_gate_decision` | `construct`: `Pre-Node` or `Invariant` (added in 0.8.0), and `request`: a keyed fingerprint of the details. `allowed_by_person: true` when a person let a Pre-Node through |

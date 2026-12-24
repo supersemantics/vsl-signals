@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vsl-signals"
-version = "0.9.0"
+version = "0.10.0"
 description = "Runs AI agents inside rules their business wrote: one agent (Node), a team (Field) or many (Cluster)."
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -22,7 +22,10 @@ signals-approve = "vsl_signals.node.approval:main"
 signals-hub = "vsl_signals.cluster.hub:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "pytest-xdist>=3"]
+signed = ["cryptography>=48"]
+aws = ["cryptography>=48", "boto3>=1.42"]
+google = ["cryptography>=48", "google-cloud-kms>=3.7"]
+dev = ["pytest>=7", "pytest-xdist>=3", "cryptography>=48", "boto3>=1.42", "google-cloud-kms>=3.7"]
 
 [project.urls]
 Repository = "https://github.com/supersemantics/vsl-signals"

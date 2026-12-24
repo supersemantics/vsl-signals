@@ -12,7 +12,7 @@ The business decides the rules. You connect the actions. The model only asks.
 - **Never take a fact from the model.** Facts come from the business's systems. The customer comes from sign-in.
 - **Never give the model** `approve`, `decline`, `settle`, `release` or `who_is`, or any way to reach the systems except through an action.
 - **Never edit or delete the `state` folder** to get past a hold or an error.
-- **Never approve the rules.** Don't run `signals-approve rules.toml agent.py` for anyone, answer its questions, or write or copy an `.approval.toml` file. You may write and review. A person approves, by hand. Until then the agent won't start, and that is right.
+- **Never approve the rules.** Don't run `signals-approve rules.toml agent.py` for anyone, answer its questions, or write or copy an `.approval.toml` file. You may write and review. Don't make or use a signing key, ask for its password, or change the list of approvers or `SIGNALS_APPROVERS`. A person approves, by hand. Until then the agent won't start, and that is right.
 - **Never choose an AI model, a retry rule or a cap by yourself** and leave it unsaid. Suggest one, give the reason, and let a person decide.
 
 ## Steps

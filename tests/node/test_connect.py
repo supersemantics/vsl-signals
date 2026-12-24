@@ -178,3 +178,40 @@ def test_claude_code_makes_no_tries_of_its_own(monkeypatch):
     ('{"action": "x"} {"action": "y"}', Ask("x", {})), ("No JSON", Say("No JSON")), ("{broken", Say("{broken"))])
 def test_replies_are_understood(text, step):
     assert connect.understand(text) == step
+
+
+@pytest.mark.parametrize("provider", ["claude", "openai"])
+@pytest.mark.parametrize("trouble", ["none", "refused", "repeats it", "redirect", "nobody there", "bad key"])
+def test_a_key_is_never_written_anywhere(serve, tmp_path, monkeypatch, capfd, caplog, provider, trouble):
+    """Runs a whole agent, then looks for the key in every file it made and everything it said."""
+    from helping import approved, with_model
+    from shop import ANA, rules
+    from vsl_signals.node import Node
+    key = ("sk-ant-api03-" if provider == "claude" else "some-other-kind.") + "aB3" * 20 + ("\nx" if trouble == "bad key" else "")
+    monkeypatch.setenv("THE_KEY", key)
+    good = claude({"type": "text", "text": "Hi"}) if provider == "claude" else openai({"content": "Hi"})
+    good["model"] = "script"
+    elsewhere, reached = serve(good)
+    url, got = {"none": lambda: serve(good), "refused": lambda: serve({"error": {"message": f"bad key {key}"}}, 401),
+                "repeats it": lambda: serve({**good, "model": key}), "redirect": lambda: serve({}, 302, Location=elsewhere),
+                "nobody there": lambda: ("http://127.0.0.1:9/v1", []), "bad key": lambda: serve(good)}[trouble]()
+    monkeypatch.setattr(connect, provider.upper(), url)
+    book = with_model(rules(rule=[]), provider=provider, key_from="THE_KEY", retry={"most_tries": 1})
+    node = Node("a", rules=book, approval=approved(book), actions=[], state=tmp_path / "s", who_is=str, durable=False)
+    run = node.run("Say hi", caller=ANA)
+    assert run.status == ("finished" if trouble == "none" else "stopped") and reached == []
+    if trouble in ("none", "refused"):
+        assert any(key in v for v in got[0][1].values()) and key not in json.dumps(got[0][2])       # sent as a header, never in the text
+    said = "".join(capfd.readouterr()) + caplog.text + repr(run) + repr(node.ai_calls()) + repr(vars(node))
+    kept = b"".join(f.read_bytes() for f in tmp_path.rglob("*") if f.is_file())
+    assert kept and b"aB3aB3" not in kept and "aB3aB3" not in said
+
+
+def test_a_key_in_your_own_functions_error_is_not_kept(tmp_path):
+    from shop import ANA, shop
+
+    def model(messages, tools):
+        raise RuntimeError("could not sign in with sk-ant-api03-" + "aB3" * 20)
+    run = shop(tmp_path, model=model).run("x", caller=ANA)
+    kept = b"".join(f.read_bytes() for f in tmp_path.rglob("*") if f.is_file())
+    assert run.status == "stopped" and "<key removed>" in run.why and b"aB3aB3" not in kept

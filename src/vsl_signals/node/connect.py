@@ -109,9 +109,11 @@ def _failed(code: int, try_again: str | None = None) -> ModelFailed:
 
 
 def _key(model: Model) -> str:
-    key = os.environ.get(model.key_from)
+    key = os.environ.get(model.key_from, "").strip()
     if not key:
         raise ModelFailed("not allowed", f"the environment variable {model.key_from} is not set")
+    if not (key.isascii() and key.isprintable()):
+        raise ModelFailed("not allowed", f"the environment variable {model.key_from} does not hold a key")
     return key
 
 

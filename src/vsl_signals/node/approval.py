@@ -19,6 +19,7 @@ import argparse
 import difflib
 import hashlib
 import json
+import re
 import secrets
 import sys
 import tomllib
@@ -28,6 +29,20 @@ from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+
+
+# What the keys of common services look like. A net for mistakes, not a promise to catch every key.
+_KEY = re.compile(r"\b(?:sk-|gsk_|xai-|AIza|gh[pousr]_)(?=[\w-]*\d)[\w-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY")
+KEY_IN_RULES = ("There is something that looks like a secret key in the rules. Take it out, and make a new key: this one may have "
+                "been seen. Rules name the environment variable that holds the key, never the key itself")
+
+
+def has_key(text: str) -> bool:
+    return bool(_KEY.search(text))
+
+
+def without_keys(text: str) -> str:
+    return _KEY.sub("<key removed>", text)
 
 
 @dataclass(frozen=True)
@@ -130,6 +145,8 @@ def _write(rules: Path, kept: Mapping[str, Any]) -> None:
 def _open(rules: Path) -> tuple[str, dict[str, Any]]:
     """The rules' text, and what is kept about them. What was said of an earlier version is dropped."""
     text = rules.read_text(encoding="utf-8")
+    if has_key(text):
+        raise ValueError(KEY_IN_RULES)
     now = rules_hash(tomllib.loads(text, parse_float=Decimal))
     old = tomllib.loads(_text(beside(rules)) or "")
     if old.get("rules_hash") == now:

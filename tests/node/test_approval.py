@@ -186,3 +186,26 @@ def test_a_cluster_needs_its_own_approval(tmp_path):
 def test_the_examples_say_that_nobody_real_approved_them():
     files = list((Path(__file__).parents[2] / "examples").rglob("*.approval.toml"))
     assert len(files) >= 10 and all("Nobody real approved this" in f.read_text("utf-8") and "made up" in f.read_text("utf-8") for f in files)
+
+
+KEYS = ["sk-ant-api03-" + "aB3" * 20, "sk-proj-" + "x1" * 20, "gsk_" + "a1" * 20]
+
+
+@pytest.mark.parametrize("key", KEYS)
+@pytest.mark.parametrize("place", ["# {}\n", 'about = "{}"\n'])
+def test_a_key_pasted_into_the_rules_stops_everything_and_is_not_repeated(folder, key, place):
+    file = folder / "rules.toml"
+    file.write_text(place.format(key) + "\n".join(x for x in file.read_text("utf-8").splitlines() if not x.startswith("about")), "utf-8")
+    with pytest.raises(RuleProblem, match="secret key") as told:
+        start(folder)
+    assert key not in str(told.value)
+    with pytest.raises(ValueError, match="secret key"):
+        approval.written(file, "Sam", "none")
+    with pytest.raises(ValueError, match="secret key"):
+        approve(folder, "Sam", "none", "Kim", "Owner", actions=False)
+    assert not (folder / "rules.approval.toml").exists()
+
+
+def test_ordinary_words_are_not_taken_for_keys():
+    for text in ("risk-assessment-for-refunds-over-500-dollars", "task-1234567890-1234567890-abc", "sk-short1", "claude-haiku-5-5", "sha256:" + "a1" * 32):
+        assert not approval.has_key(text)

@@ -18,6 +18,7 @@ If you only use `node.ask()`, nothing changes.
 - **New: caps** on calls for each job and day, and on tokens for each day. A Field or Cluster can add one for all its agents, and list the models they may use.
 - **New: every AI call is in the ledger,** with an ID, the model, why it was chosen, which try, what became of it, and the tokens. Never the wording. `node.ai_calls()` lists them.
 - **New: `signals-approve`.** An AI may write and review the rules. Only a person approves them. It is kept with the time and a hash of the rules, and any change needs approving again.
+- **New: a key pasted into the rules stops the agent,** even in a comment, so it doesn't get copied or published by mistake.
 - **Changed:** if a model fails, `node.run()` no longer raises its error. The job becomes `stopped`, `run.why` says why, and `node.try_again()` starts it again.
 
 [docs/models.md](docs/models.md) has the details, and what an approval does not prove.

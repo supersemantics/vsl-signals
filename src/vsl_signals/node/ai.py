@@ -12,10 +12,11 @@ import re
 import shutil
 import time
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from . import gates
+from .approval import without_keys
 from .memory import pack, unpack
 from .rules import AiCalls, Missing, Model, Rulebook, among
 
@@ -106,6 +107,14 @@ class AI:
             self._connected[model.id] = connection(model, self.node.rules.about)
         return self._connected[model.id]
 
+    def _clean(self, text: str) -> str:
+        """What a service or an error said, without any key, before it is kept."""
+        for m in self.node.rules.models:
+            key = os.environ.get(m.key_from, "").strip() if m.key_from else ""
+            if key:
+                text = text.replace(key, "<key removed>")
+        return without_keys(text)
+
     # -- one step of a job ----------------------------------------------
 
     def next_step(self, run, caller: Mapping[str, Any], messages: list, tools: list) -> Any:
@@ -120,6 +129,8 @@ class AI:
             try:
                 got = self._function(model)(unpack(pack(messages)), unpack(pack(tools)))     # copies, so it can't change ours
                 reply = got if isinstance(got, Reply) else Reply(got)
+                if reply.answered_by is not None:       # it goes in the ledger, which can't be undone
+                    reply = replace(reply, answered_by=self._clean(str(reply.answered_by))[:100])
                 if reply.answered_by is not None and not same_model(model.name, reply.answered_by):
                     failure = ModelFailed("another model answered", f"{reply.answered_by} answered instead of {model.name}")
             except ModelFailed as error:
@@ -164,7 +175,7 @@ class AI:
         with node._change() as db:
             status = "worked" if failure is None else "failed" if again else "gave up"
             db.execute("UPDATE ai_calls SET status=?, why=?, tokens_in=?, tokens_out=? WHERE id=?", (
-                status, "" if failure is None else str(failure), reply and reply.tokens_in, reply and reply.tokens_out, call_id))
+                status, "" if failure is None else self._clean(str(failure)), reply and reply.tokens_in, reply and reply.tokens_out, call_id))
             node._evidence.asked_ai(call_id, node._origin_for(db, run["in_case"], caller), {
                 "model": model.id, "provider": model.provider, "name": model.name, "used_when": model.use_when, "try": tries,
                 "became": "worked" if failure is None else failure.kind if failure.kind in KNOWN else "error",

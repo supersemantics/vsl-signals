@@ -194,7 +194,7 @@ def problems(change, caps={"calls_per_job": 5}):        # noqa: B006
     ({"use_when": "often"}, "use_when must be"), ({"use_when": "request.amount > 5"}, "use_when must be"), ({"use_when": "job.a > job.b"}, "use_when must be"),
     ({"use_when": "GHOST failed"}, "no model called GHOST"), ({"use_when": "M failed"}, "can never be used"), ({"use_when": "job.a > 5"}, "Exactly one"),
     ({"url": "http://x"}, "url is only for"), ({"provider": "local"}, "url should"), ({"provider": "local", "url": "http://example.com/v1"}, "not on this machine"),
-    ({"provider": "local", "url": "http://localhost@evil.com/v1"}, "url should"),
+    ({"provider": "local", "url": "http://localhost@example.com/v1"}, "url should"),
     ({"provider": "another service", "url": "http://x.com/v1", "key_from": "none"}, "https"), ({"provider": "another service", "url": "https://x.com/v1"}, "key_from must"),
     ({"provider": "openai", "key_from": "sk-abc123"}, "never the key itself"), ({"nme": "x"}, "misspelt")])
 def test_a_model_must_be_fully_declared(change, says):

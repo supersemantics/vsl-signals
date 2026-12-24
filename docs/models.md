@@ -59,7 +59,8 @@ tokens_per_day = 3000000
 | `"claude code"` | Claude Code's own sign-in. Handy for trying things out | Claude Code installed |
 | `"my own"` | A function you write | `model=` in the code |
 
-- **Never write a key in the file.** `key_from` is only the name of an environment variable.
+- **Never write a key in the file.** `key_from` is only the name of an environment variable. If something in the rules looks like a key, even in a comment, the agent doesn't start and the rules can't be approved. It knows the common kinds, not every one.
+- Signals sends a key only to the service it belongs to. It never writes it to the rules, the approval, the ledger or its memory. If your own model function fails, its error goes to your program's log as it is, so don't put keys in error messages.
 - Signals asks for tools the way each service does. If a model can't use tools, add `tools = "as text"`.
 - `reason` is recorded in the ledger. Signals can't tell a good reason from a bad one. That is what the approver is for.
 - Everything in the conversation is sent to the service, so choose one you may send that to.
@@ -115,7 +116,7 @@ The job becomes `stopped`, and `run.why` says why.
 signals-approve rules.toml agent.py
 ```
 
-It checks the rules, shows the whole file and what it means in words, and shows what changed since the last approval. The person then types their name, their role and a short code. The approval is kept in `rules.approval.toml` beside the rules: who wrote them, who reviewed them, who approved them, when, and a hash of the rules. It goes in the ledger when the agent starts. Keep the file with your code.
+It checks the rules, shows the whole file and what it means in words, and shows what changed since the last approval. The person then types their name, their role and a short code. The approval is kept in `rules.approval.toml` beside the rules: who wrote them, who reviewed them, who approved them, when, and a hash of the rules. It goes in the ledger when the agent starts. Keep the file with your code. If that is public, so are the names and roles in it, and the rules.
 
 **Change anything in the rules, and the agent does not start until a person approves them again.** Comments and layout don't count.
 

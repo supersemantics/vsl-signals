@@ -23,7 +23,7 @@ from typing import Any
 from vsl_core.catalog.loader import load_drift_classes
 
 from .actions import Action
-from .approval import Approval, find
+from .approval import KEY_IN_RULES, Approval, find, has_key
 
 SOURCES = ("request", "fact", "caller", "happened")
 NUMBERS = {"number", "whole number"}
@@ -260,11 +260,15 @@ def load_rules(source: str | Path | Mapping[str, Any], actions: Iterable[Action]
     """
     if isinstance(source, Mapping):
         data = dict(source)
+        text = repr(whole or data)
     else:
         try:
-            data = tomllib.loads(Path(source).read_text(encoding="utf-8"), parse_float=Decimal)
+            text = Path(source).read_text(encoding="utf-8")
+            data = tomllib.loads(text, parse_float=Decimal)
         except tomllib.TOMLDecodeError as error:
             raise RuleProblem([f"The file could not be read: {error}"]) from error
+    if has_key(text):
+        raise RuleProblem([KEY_IN_RULES])
     book = _Reader(data, {a.name: a for a in actions}, level.split(":")[0]).read()
     approved, why = find(source, whole or data, approval)
     book = replace(book, approval=approved, not_approved=why)

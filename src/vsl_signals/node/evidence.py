@@ -39,12 +39,18 @@ class Evidence:
             "started": {"agent": agent, "rules_sha256": rules, "format": FORMAT, "signing": SIGNING,
             **({"inside": inside} if inside else {})}})
 
+    def not_started(self, agent: str, rules: str, why: str, level: str, last: str | None) -> None:
+        self._write.write_monitor(**self.who, drift_detected=False, extra_payload={
+            "refused_to_start": {"agent": agent, "rules_sha256": rules, "why": why, "last_ran_with": last,
+                                 **({"level": level} if level else {})}})
+
     def knows(self, agent: str) -> bool:
         """Has an agent of this name ever written here?"""
         return any(isinstance(e.payload.get("started"), dict) and e.payload["started"].get("agent") == agent
                    for e in self.ledger.store.all_entries())
 
-    def rules_loaded(self, business: str, fingerprint: str, level: str = "", models: tuple = (), caps: Any = None) -> str:
+    def rules_loaded(self, business: str, fingerprint: str, level: str = "", models: tuple = (), caps: Any = None,
+                     links: dict[str, str | None] | None = None) -> str:
         return self._write.write(LedgerEntryType.SPECIFICATION_UPDATE, **self.who,
                           payload={"business": business, "rules_sha256": fingerprint,
                                    **({"level": level} if level else {}),
@@ -52,7 +58,8 @@ class Evidence:
                                                    "use_when": m.use_when, "most_tries": m.most_tries,
                                                    "tried_again_if": list(m.only_if)} for m in models]} if models else {}),
                                    **({"ai_calls": {k: list(v) if isinstance(v, tuple) else v for k, v in vars(caps).items()
-                                                    if v is not None}} if caps else {})}).entry_id
+                                                    if v is not None}} if caps else {}),
+                                   **{k: v for k, v in (links or {}).items() if v}}).entry_id
 
     def rules_approved(self, level: str, approval: Any, rules_entry: str | None) -> None:
         """A named person approved exactly these rules."""

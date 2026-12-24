@@ -133,6 +133,16 @@ signals-approve reviewed rules.toml --by "<name>" --kind ai --found "<what it fo
 - If your rules are not in a file, give the approval as `Node(..., approval=...)`, `Agent(..., approval=...)`, `Field(..., approval=...)` or `cluster.add(..., approval=...)`.
 - An agent without a model starts without an approval.
 
+### The history
+
+The ledger shows every set of rules the agent has run with, and who approved each. Entries are only ever added.
+
+- New rules point to the ones they **replace**.
+- Old rules that come back also point to the last time they were used.
+- If the rules of an agent that has run before were changed without approval, even by one word or one decimal, it does not start, and **that is recorded too**, with the time and the hash of the changed rules.
+
+The ledger keeps the hash of the rules, not their wording. It proves that something changed, not which word. Keep the files in version control to see that. Rules with a mistake in them, which can't be read as rules at all, also stop the agent, but are not recorded.
+
 **What this does not prove:**
 
 - It doesn't prove who typed the name. Anyone who can change these files could write an approval by hand. [Signed approvals](signing.md) stop that. Without them, keep the files where a second person must review changes, such as a protected branch.

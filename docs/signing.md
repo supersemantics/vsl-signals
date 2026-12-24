@@ -111,7 +111,7 @@ This is designed around those standards. It is not a certified product.
 - **That the person read the rules,** or that nobody else had their key and password.
 - **With AWS or Google, that a person was there.** Any program on a computer that is signed in, including an AI tool, could ask for a signature. Give approvers a separate sign-in that asks for a second check each time. The built-in signer needs the password every time.
 - **When it was signed.** The time comes from the approver's computer.
-- **That these are the newest rules.** Older rules with their own signed approval still count. To stop that, take the key off the list, and sign the current rules with a new one.
+- **That these are the newest rules.** Older rules with their own signed approval still count. The ledger shows that they came back, and when they were last used ([the history](models.md#the-history)). To stop them, take the key off the list, and sign the current rules with a new one.
 - **Who wrote the rules.** That is what the author says, so `author_may_approve = false` stops mistakes, not lies.
 - **Anything about your code,** or about a machine someone else controls: whoever can change `SIGNALS_APPROVERS` or the program can turn this off.
 - An agent without a model starts without any approval, signed or not.

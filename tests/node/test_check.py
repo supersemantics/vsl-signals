@@ -12,6 +12,7 @@ from vsl_signals.node.check import actions_in, check, main
 
 START = Path(__file__).parents[2] / "examples" / "start_here"
 ACTIONS = actions_in(START / "agent.py")
+AGENT = sys.modules["agent"]             # kept now, because other tests load an agent.py of their own
 RULES = tomllib.loads((START / "rules.toml").read_text("utf-8"))
 
 
@@ -27,7 +28,7 @@ def test_the_starting_folder_is_ready(capsys):
     assert "READY. Nothing was run" in said and "in any 30 days, at most 1; otherwise refuse" in said
     report = check(RULES, ACTIONS)
     assert len(report.examples) == 5 and not any("No example breaks" in c for c in report.confirm)
-    assert sys.modules["agent"].SHOP.discounts == {}            # nothing was run
+    assert sys.modules["agent"].SHOP.discounts == AGENT.SHOP.discounts == {}            # nothing was run
 
 
 def test_the_starting_folder_works():
@@ -110,7 +111,7 @@ def test_the_example_in_the_instructions_works():
 @pytest.mark.parametrize("asked, status", [(10, "done"), (10.0, "done"), (2.5, "invalid"), ("10", "invalid"), (True, "invalid"),
                                            (float("nan"), "invalid"), (1e300, "waiting")])
 def test_whole_numbers_only(tmp_path, asked, status):
-    node = sys.modules["agent"].build(tmp_path)
+    node = AGENT.build(tmp_path)
     assert node.ask("give_discount", {"percent": asked}, caller={"id": "ana"}).status == status
     assert node.holds() == []
 

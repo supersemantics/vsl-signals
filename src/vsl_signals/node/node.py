@@ -19,7 +19,7 @@ from .evidence import Evidence
 from .ledger import FileLedger, open_ledger
 from .memory import VERSION, Memory, add_measures, get, pack, put, tally, unpack, used
 from .rules import KINDS, NUMBERS, Missing, Rulebook, RuleProblem, among, load_rules, number, value_of
-from .approval import not_approved
+from .approval import not_approved, without_keys
 from .runner import Run, carry_on, jobs, start_run
 
 
@@ -59,6 +59,57 @@ class Outcome:
 
 ASK = "ask a person"
 BECAME = {"done": "allowed", "drift": "drift", "unsure": "not known", "failed": "did not happen"}
+
+
+def _is_ours(ledger: VerbaLedger, seen: str | None) -> None:
+    """The ledger is whole, and is the one this memory goes with."""
+    if seen is not None:
+        number_, sealed = unpack(seen)
+        last = ledger.store.last_entry()
+        if last is None or last.sequence < number_:
+            raise CannotStart("Some of the ledger is missing, or this is a different ledger")
+        if not any(x.sequence == number_ and x.entry_hash == sealed for x in ledger.store.all_entries()):
+            raise CannotStart("The ledger has been rewritten, or this is a different ledger")
+    if not ledger.verify_integrity():
+        raise CannotStart("The ledger has been changed since it was written")
+
+
+def _refusal(name: str, book: Rulebook) -> str:
+    return f"refused:{book.level or name}"          # a Field's rules are refused once, not once for each agent
+
+
+def refused(name: str, books: Iterable[Rulebook], state: Any, ledger: Any, durable: bool) -> list[str]:
+    """Record that rules nobody has approved kept an agent from starting. Returns why that couldn't be recorded, if so.
+
+    Only for an agent that has run before: a new one has nothing yet to compare
+    with. The same refusal is recorded once, however often it is tried.
+    """
+    try:
+        memory = state
+        if not callable(getattr(state, "change", None)):
+            if not (Path(state) / "memory.db").exists():
+                return []
+            memory = Memory(Path(state), durable)
+            ledger = FileLedger(Path(state) / "evidence.jsonl", fsync=durable) if ledger is None else ledger
+        evidence = Evidence(open_ledger(ledger))
+        with memory.change() as db:
+            known = db.execute("SELECT * FROM agents WHERE name=?", (name,)).fetchone()
+            if known is None:
+                return []
+            _is_ours(evidence.ledger, get(db, "evidence"))
+            evidence.i_am(Instance.new(IdentityKey(known["identity"])))
+            with evidence.batch() as written:
+                for book in books:
+                    why = without_keys(book.not_approved)[:300]
+                    if book.approval is None and get(db, _refusal(name, book)) != pack([book.fingerprint, why]):
+                        evidence.not_started(name, book.fingerprint, why, book.level, get(db, f"rules_entry:{name}:{book.level}"))
+                        put(db, _refusal(name, book), pack([book.fingerprint, why]))
+            if written:
+                last = evidence.ledger.store.last_entry()
+                put(db, "evidence", pack([last.sequence, last.entry_hash]))
+        return []
+    except Exception as error:                      # the refusal itself must still be heard
+        return [f"This could not be recorded in the ledger ({type(error).__name__}: {error})"]
 
 
 class Node:
@@ -111,7 +162,8 @@ class Node:
         self.books = (self.rules, *inside)
         problems = ai.problems(name, self.books, model)
         if self.rules.models:
-            problems += not_approved(self.books)
+            if waiting := not_approved(self.books):
+                problems += waiting + refused(name, self.books, state, ledger, durable)
         if problems:
             raise RuleProblem(problems)
         self._level = {r.id: i for i, b in enumerate(self.books) for r in b.rules}
@@ -144,9 +196,13 @@ class Node:
             self._evidence.started(name, now, [b.level for b in self.books[1:]])
             for book in self.books:
                 add_measures(db, book.rules)
+                entry, seen_as = f"rules_entry:{name}:{book.level}", f"rules_seen:{name}:{book.level}:{book.fingerprint}"
+                last, before = get(db, entry), get(db, seen_as)
                 if known["rules"] != now:
-                    put(db, f"rules_entry:{name}:{book.level}", self._evidence.rules_loaded(
-                        book.business, book.fingerprint, book.level, book.models, book.ai))
+                    links = {} if before == last else {"replaces": last, "brings_back": before}
+                    put(db, entry, self._evidence.rules_loaded(book.business, book.fingerprint, book.level, book.models, book.ai, links))
+                put(db, seen_as, get(db, entry))
+                put(db, _refusal(name, book), "")
                 if book.approval:
                     seen_as, approved = f"approval:{name}:{book.level}", pack(book.approval.record())
                     if get(db, seen_as) != approved:
@@ -195,14 +251,7 @@ class Node:
             raise CannotStart(f"This memory belongs to {', '.join(outside)}. Start the agent through it, or its rules would be skipped")
         put(db, "inside", pack(levels[-1:]))
         put(db, mine, pack(levels))
-        if seen is not None:
-            number_, sealed = unpack(seen)
-            if last is None or last.sequence < number_:
-                raise CannotStart("Some of the ledger is missing, or this is a different ledger")
-            if not any(x.sequence == number_ and x.entry_hash == sealed for x in self.ledger.store.all_entries()):
-                raise CannotStart("The ledger has been rewritten, or this is a different ledger")
-        if not self.ledger.verify_integrity():
-            raise CannotStart("The ledger has been changed since it was written")
+        _is_ours(self.ledger, seen)
         if get(db, "secret") is None:
             put(db, "secret", secrets.token_hex(32))
             put(db, "version", VERSION)

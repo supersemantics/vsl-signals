@@ -2,13 +2,15 @@
 
 ## 0.10.0 (not yet released): signed approvals, ready for quantum computers
 
-**An approval can now be signed by the person who gives it, so nobody can approve rules by editing a file.** It is optional. If you don't set `SIGNALS_APPROVERS`, nothing changes.
+**An approval can now be signed by the person who gives it, so nobody can approve rules by editing a file.** It is optional. If you don't set `SIGNALS_APPROVERS`, approving works as before.
 
 - **New: a list of who may approve.** Name it in `SIGNALS_APPROVERS` on the machine that runs the agent. An approval then counts only if someone on the list signed it. A list that is missing or wrong stops the agent.
 - **New: two signatures by default,** today's method (Ed25519) and a quantum-safe one (ML-DSA-65). Both must be right. ML-DSA-44, ML-DSA-87 and ECDSA-P256 can be used too.
 - **New: choose what signs, in one file.** `signing.toml` picks the built-in signer, AWS KMS, Google Cloud KMS or a function of your own. Signals always does the checking itself.
 - **New: `signals-approve key`** makes an approver's key, locked with a password. **`signals-approve envelope`** gives a signed approval to other tools, in the in-toto and DSSE formats.
 - **New: the list can say that whoever wrote the rules may not approve them.**
+- **New: the ledger links the history of the rules.** New rules point to the ones they replace, and old rules that come back point to when they were last used.
+- **New: a refused start is recorded.** If the rules of an agent that has run before were changed without approval, the ledger says so, with the hash of the changed rules.
 - Signing needs `pip install vsl-signals[signed]`, or `[aws]` or `[google]`. Signals itself needs nothing new.
 
 **AWS and Google have been tested with their real client libraries, but not against the live services.** [docs/signing.md](docs/signing.md) has the details, and what a signature does not prove.

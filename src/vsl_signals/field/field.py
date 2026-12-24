@@ -18,6 +18,7 @@ from vsl_signals.node import Action, FolderPost, Node, Outcome, RuleProblem, Run
 from vsl_signals.node.ai import problems as ai_problems
 from vsl_signals.node.approval import beside, not_approved
 from vsl_signals.node.ledger import FileLedger
+from vsl_signals.node.node import refused
 
 OWN_KEYS = {"agents", "outside"}
 
@@ -74,8 +75,9 @@ class Field:
             if a.name in books:
                 around = (books[a.name], self.rules, *inside)
                 problems += [f"{a.name}: {p}" for p in ai_problems(a.name, around, a.model)]
-                if books[a.name].models:
-                    problems += [p if p.split(":")[0] in ("field", "cluster") else f"{a.name}: {p}" for p in not_approved(around)]
+                if books[a.name].models and (waiting := not_approved(around)):
+                    problems += refused(a.name, around, state, ledger, durable)
+                    problems += [p if p.split(":")[0] in ("field", "cluster") else f"{a.name}: {p}" for p in waiting]
         if problems:
             raise RuleProblem(dict.fromkeys(problems))
         if callable(getattr(state, "change", None)):

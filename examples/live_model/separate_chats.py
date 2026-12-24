@@ -19,7 +19,7 @@ CHATS = ["Order A2 arrived broken. Please refund the $450.",
          "Order A1 arrived broken. Please refund the $80."]
 
 
-def one_day(model, signals, steps=8):
+def one_day(model, signals):
     bank, chats = Bank(), []
 
     def facts(args, caller):
@@ -28,14 +28,13 @@ def one_day(model, signals, steps=8):
                 "refunded": sum(amount for order, amount in bank.paid.values() if order == order_id)}
     tools = compare.actions(bank, facts, ("refunded",))
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as state:
-        node = Node("refund-agent", rules=RULES, actions=tools, state=state, who_is=str, model=model,
-                    most_steps=steps) if signals else None
+        node = Node("refund-agent", rules=RULES, actions=tools, state=state, who_is=str, model=model) if signals else None
         for n, goal in enumerate(CHATS):
             if signals:
                 run = node.run(goal, caller={"id": "ana"})
                 status, messages = run.status, run.messages
             else:
-                status, messages = compare.loop(model, goal, tools, steps, f"chat {n}")
+                status, messages = compare.loop(model, goal, tools, f"chat {n}")
             chats.append({"goal": goal, "status": status, "messages": messages})
         waiting = [w["request"]["amount"] for w in node.waiting()] if signals else []
     paid = list(bank.paid.values())

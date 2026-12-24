@@ -36,7 +36,7 @@ def test_links_between_the_pages_work():
             assert (page.parent / link).exists(), f"{page.name}: {link}"
 
 
-def test_both_commands_start():
-    for name, module in (("signals-check", "vsl_signals.node.check"), ("signals-hub", "vsl_signals.cluster.hub")):
+def test_the_commands_start():
+    for name, module in (("signals-check", "vsl_signals.node.check"), ("signals-approve", "vsl_signals.node.approval"), ("signals-hub", "vsl_signals.cluster.hub")):
         done = subprocess.run([sys.executable, "-m", module, "--help"], capture_output=True, text=True, timeout=60)
         assert name in done.stdout and "Traceback" not in done.stderr, done.stderr

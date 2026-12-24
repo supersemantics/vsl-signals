@@ -30,7 +30,7 @@ from vsl_signals.node import FileLedger, FolderPost, RuleProblem
 from vsl_signals.node.ledger import Together
 from vsl_signals.node.memory import Memory, pack, unpack
 
-from .book import read_book
+from .book import approval_beside, read_book
 from .line import LOCAL, receive, send
 
 TURN = 60                                           # seconds anyone waits for their turn to change something
@@ -55,7 +55,8 @@ class Hub:
         if host not in LOCAL and not cert:
             raise ValueError("Other machines may only connect over an encrypted line. Give the hub a certificate with cert=")
         self.name, self.rules = name, Path(rules).read_text(encoding="utf-8")
-        self.fingerprint = read_book(name, self.rules).fingerprint
+        self.approval = approval_beside(rules)
+        self.fingerprint = read_book(name, self.rules, self.approval).fingerprint
         self._key = key
         folder = Path(state)
         folder.mkdir(parents=True, exist_ok=True)
@@ -121,7 +122,7 @@ class Hub:
             if hello.get("rules") not in (None, self.fingerprint):
                 send(file, {"problem": "rules", "why": "The rules have changed"})
                 return
-            send(file, {"name": self.name, "rules": self.rules, "fingerprint": self.fingerprint, "now": time.time()})
+            send(file, {"name": self.name, "rules": self.rules, "approval": self.approval, "fingerprint": self.fingerprint, "now": time.time()})
             line.settimeout(None)
             while True:
                 message = receive(file)

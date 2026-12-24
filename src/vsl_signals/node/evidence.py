@@ -44,9 +44,21 @@ class Evidence:
         return any(isinstance(e.payload.get("started"), dict) and e.payload["started"].get("agent") == agent
                    for e in self.ledger.store.all_entries())
 
-    def rules_loaded(self, business: str, fingerprint: str, level: str = "") -> None:
-        self._write.write(LedgerEntryType.SPECIFICATION_UPDATE, **self.who,
+    def rules_loaded(self, business: str, fingerprint: str, level: str = "", models: tuple = (), caps: Any = None) -> str:
+        return self._write.write(LedgerEntryType.SPECIFICATION_UPDATE, **self.who,
                           payload={"business": business, "rules_sha256": fingerprint,
+                                   **({"level": level} if level else {}),
+                                   **({"models": [{"id": m.id, "provider": m.provider, "name": m.name, "reason": m.reason,
+                                                   "use_when": m.use_when, "most_tries": m.most_tries,
+                                                   "tried_again_if": list(m.only_if)} for m in models]} if models else {}),
+                                   **({"ai_calls": {k: list(v) if isinstance(v, tuple) else v for k, v in vars(caps).items()
+                                                    if v is not None}} if caps else {})}).entry_id
+
+    def rules_approved(self, level: str, approval: Any, rules_entry: str | None) -> None:
+        """A named person approved exactly these rules."""
+        self._write.write(LedgerEntryType.HUMAN_AUTHORISED_TRANSITION, **self.who,
+                          caused_by=rules_entry or f"rules:{approval.rules_hash}",
+                          payload={"person": approval.person, "did": "approved the rules", "approval": approval.record(),
                                    **({"level": level} if level else {})})
 
     # -- one request ----------------------------------------------------
@@ -68,6 +80,10 @@ class Evidence:
     def acted(self, call: str, origin: dict, action: str, how: str) -> None:
         self._write.write_action(**self.who, action_name=action, decision_id=call,
                                  extra_payload={"how": how, "origin": origin})
+
+    def asked_ai(self, call: str, origin: dict, about: dict[str, Any]) -> None:
+        self._write.write_action(**self.who, action_name="ask the AI", decision_id=call,
+                                 extra_payload={"ai_call": about, "origin": origin})
 
     def became(self, call: str, origin: dict, what: str, checked_by: str | None) -> None:
         entry = self._write.write_monitor(

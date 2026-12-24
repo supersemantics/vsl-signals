@@ -54,7 +54,7 @@ approve = ["Head of finance"]
 release = ["Head of finance"]
 ```
 
-Rules are written as in a Node. `[job]` and `outside` work as in a Field. An agent with a risky action that isn't listed can't join, because its limits could be passed under another name.
+Rules are written as in a Node. `[job]`, `outside` and `[ai_calls]` work as in a Field. If any agent uses an AI model, a person must approve the Cluster's file too: `signals-approve cluster_rules.toml`. The hub passes the approval on to each machine. An agent with a risky action that isn't listed can't join, because its limits could be passed under another name.
 
 ## In VSL terms
 

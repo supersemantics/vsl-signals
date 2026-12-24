@@ -36,7 +36,18 @@ Copy this part for each one: give a refund, change a booking, send a message.
 - Who can let it start again?
 - If a system is down and we can't look something up, should the request go to a person, or be refused?
 
-## 5. Examples
+## 5. The AI itself
+
+Your developer can help with these.
+
+- Which AI model should it use, and why that one?
+- Is there a job that needs a different one? Which jobs?
+- May what customers write be sent to that company?
+- If the AI can't be reached, how often may it try again?
+- What is the most AI calls one job may make? All jobs in a day?
+- Who reads the finished rules and approves them? It must be a person.
+
+## 6. Examples
 
 The most useful part. Give at least one for each limit: one just inside it, and one just outside.
 

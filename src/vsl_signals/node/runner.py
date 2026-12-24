@@ -16,6 +16,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from .ai import Stop
 from .memory import UNSETTLED, pack, unpack
 
 
@@ -38,7 +39,8 @@ class Run:
     waiting       the model is done for now, but something has not settled
     handed over   another agent has it now
     held          on hold until a named person releases it
-    out of steps  it used every step it was allowed
+    out of steps  it made every AI call it was allowed
+    stopped       no AI model could be asked. `why` says why
     running       another copy of the agent is working on it
     """
 
@@ -47,17 +49,22 @@ class Run:
     answer: str | None                  # what the model last said. Final only if finished
     messages: list[dict[str, Any]]
     waiting_for: tuple[str, ...] = ()   # the call_id of each request that has not settled
+    why: str = ""                       # if it stopped, or is out of steps
 
 
-def start_run(node, goal: str, caller: dict[str, Any], run_id: str) -> Run:
-    if node.model is None:
+def start_run(node, goal: str, caller: dict[str, Any], run_id: str, details: dict[str, Any]) -> Run:
+    if not node.rules.models:
         raise ValueError("This agent has no model")
+    needed = {m.condition.left.split(".")[1] for m in node.rules.models if m.condition}
+    if missing := sorted(n for n in needed if details.get(n) is None):
+        raise ValueError(f"The rules choose the model by the job's {', '.join(missing)}. Give it with job=")
     node._keys(caller)
     with node._change() as db:
         row = db.execute("SELECT * FROM runs WHERE id=?", (run_id,)).fetchone()
         if row is None:
             db.execute("INSERT INTO runs VALUES(?,?,?,?,?,0,?,?)", (
                 run_id, node.name, pack(caller), "running", pack([{"from": "goal", "text": goal}]), node._clock(), run_id))
+            db.execute("INSERT OR IGNORE INTO job_details VALUES(?,?)", (run_id, pack(details)))
         elif (row["agent"], row["caller"]) != (node.name, pack(caller)):
             raise ValueError(f"run_id {run_id} belongs to someone else")
     return carry_on(node, run_id)
@@ -73,7 +80,10 @@ def _view(node, row) -> Run:
     said = [m["text"] for m in messages if m["from"] == "model" and "text" in m]
     open_ = node._memory.rows(f"SELECT id FROM calls WHERE in_case=? AND agent=? AND status IN ({','.join('?' * len(UNSETTLED))}) "
                               "ORDER BY rowid", row["in_case"], node.name, *UNSETTLED)
-    return Run(row["id"], row["status"], said[-1] if said else None, messages, tuple(r["id"] for r in open_))
+    last = node._memory.rows("SELECT why FROM ai_calls WHERE run=? ORDER BY n DESC LIMIT 1", row["id"]) if row["status"] in (
+        "stopped", "out of steps") else ()
+    return Run(row["id"], row["status"], said[-1] if said else None, messages, tuple(r["id"] for r in open_),
+               last[0]["why"] if last else "")
 
 
 def _told(run_id: str, messages: list[dict[str, Any]]) -> dict[str, str]:
@@ -123,6 +133,12 @@ def carry_on(node, run_id: str) -> Run:
         turn += 1
         return bool(ours)
 
+    if status == "stopped":
+        if not node._ai.has_room(run_id):
+            return now()
+        status = "running"
+        if not save():
+            return now()
     if status in ("waiting", "held") and node._where(row["in_case"]) == "gone":
         status = "handed over"
         save()
@@ -141,11 +157,11 @@ def carry_on(node, run_id: str) -> Run:
 
     while status == "running":
         if messages[-1]["from"] != "model" or "text" in messages[-1]:
-            if sum(m["from"] == "model" for m in messages) >= node.most_steps:
-                status = "out of steps"
+            reply = node._ai.next_step(row, caller, messages, tools)
+            if isinstance(reply, Stop):
+                status = reply.status
                 save()
                 break
-            reply = node.model(unpack(pack(messages)), unpack(pack(tools)))   # copies, so it cannot edit ours
             if isinstance(reply, Say) and isinstance(reply.text, str):
                 messages.append({"from": "model", "text": reply.text})
                 # The model says it is done. That is a claim, so it is checked.

@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Any
 
 from vsl_signals.node import Action, FolderPost, Node, Outcome, RuleProblem, Run, load_rules
+from vsl_signals.node.ai import problems as ai_problems
+from vsl_signals.node.approval import beside, not_approved
 from vsl_signals.node.ledger import FileLedger
 
 OWN_KEYS = {"agents", "outside"}
@@ -27,8 +29,8 @@ class Agent:
     name: str
     rules: str | Path | Mapping[str, Any]
     actions: Iterable[Action]
-    model: Callable | None = None
-    most_steps: int = 20
+    model: Callable | Mapping[str, Callable] | None = None
+    approval: Any = None
 
 
 class Field:
@@ -44,16 +46,16 @@ class Field:
     """
 
     def __init__(self, name: str, *, rules: str | Path | Mapping[str, Any], agents: Iterable[Agent], state: Any,
-                 who_is: Callable[[Any], str | None], ledger: Any = None, post: Any = None, inside: Iterable[Any] = (),
+                 who_is: Callable[[Any], str | None], approval: Any = None, ledger: Any = None, post: Any = None, inside: Iterable[Any] = (),
                  clock: Callable[[], float] = time.time, durable: bool = True):
-        agents = [Agent(a.name, a.rules, tuple(a.actions), a.model, a.most_steps) for a in agents]
+        agents = [Agent(a.name, a.rules, tuple(a.actions), a.model, a.approval) for a in agents]
         self.name = name
         data = _read(rules)
         problems = _joined_up(data, agents)
         books, every = {}, {}
         for a in agents:
             try:
-                books[a.name] = load_rules(a.rules, a.actions)
+                books[a.name] = load_rules(a.rules, a.actions, approval=a.approval)
             except RuleProblem as error:
                 problems += [f"{a.name}: {p}" for p in error.problems]
             for action in a.actions:
@@ -64,9 +66,16 @@ class Field:
         self.rules = None
         try:
             self.rules = load_rules({k: v for k, v in data.items() if k not in OWN_KEYS}, every.values(),
-                                    level=f"field:{name}", members=tuple(a.name for a in agents))
+                                    level=f"field:{name}", members=tuple(a.name for a in agents),
+                                    approval=approval if approval is not None or not isinstance(rules, (str, Path)) else beside(rules), whole=data)
         except RuleProblem as error:
             problems += [f"The Field: {p}" for p in error.problems]
+        for a in agents if self.rules else ():
+            if a.name in books:
+                around = (books[a.name], self.rules, *inside)
+                problems += [f"{a.name}: {p}" for p in ai_problems(a.name, around, a.model)]
+                if books[a.name].models:
+                    problems += [p if p.split(":")[0] in ("field", "cluster") else f"{a.name}: {p}" for p in not_approved(around)]
         if problems:
             raise RuleProblem(dict.fromkeys(problems))
         if callable(getattr(state, "change", None)):
@@ -80,7 +89,7 @@ class Field:
         books = [self.rules, *inside]
         self.agents = {a.name: Node(a.name, rules=a.rules, actions=a.actions, state=state, who_is=who_is, model=a.model,
                                     ledger=ledger, post=post, inside=books,
-                                    most_steps=a.most_steps, clock=clock, durable=durable) for a in agents}
+                                    approval=a.approval, clock=clock, durable=durable) for a in agents}
         self._any = next(iter(self.agents.values()))
 
     def __getitem__(self, name: str) -> Node:
@@ -93,9 +102,10 @@ class Field:
 
     # -- work -----------------------------------------------------------
 
-    def run(self, goal: str, *, caller: Mapping[str, Any], case: str | None = None, start: str | None = None) -> str:
+    def run(self, goal: str, *, caller: Mapping[str, Any], case: str | None = None, start: str | None = None,
+            job: Mapping[str, Any] | None = None) -> str:
         """Start a case with one agent (the first, unless you name one), and take it as far as it can go."""
-        run = self.agents[start or self._any.name].run(goal, caller=caller, run_id=case)
+        run = self.agents[start or self._any.name].run(goal, caller=caller, run_id=case, job=job)
         self.carry_on()
         return run.id
 

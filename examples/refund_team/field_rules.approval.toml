@@ -1,0 +1,16 @@
+# An example. Nobody real approved this. Approve your own rules with signals-approve.
+# Made by signals-approve. The agent does not start if rules_hash is not that of the rules.
+rules_hash = "sha256:2ac3286425710f0209fcb1ecca8171a333d874cfd87d693a3c2b46bc8d01149a"
+# The rules as they were last approved, to show what has changed.
+last_approved = "# The refund team's shared rules. They sit on top of each agent's own rules file\n# and can only add to it.\nbusiness = \"Online shop\"\n\n[agents.desk]\nhands_to = [\"payments\", \"messages\"]\n\n[agents.payments]\nhands_to = [\"messages\"]\n\n[agents.messages]\n\n# No agent's own file knows this total.\n[[rule]]\nid = \"TEAM-01\"\naction = \"refund\"\nsay = \"The whole team refunds at most $1,000 a day\"\nadd_up = \"request.amount\"\nfor_each = \"everyone\"\nwithin = \"1 day\"\nnever_more_than = 1000\notherwise = \"ask a person\"\n\n# Whichever agent ends up with the case, it can't close until this is done.\n[job]\nmust_do = [\"write_to_customer\"]\n\n[hold]\nafter_refusals = 3\nwithin = \"1 day\"\napplies_to = \"caller.id\"\nwrong_result_holds = \"field\"\n\n[people]\napprove = [\"Head of support\"]\nrelease = [\"Head of support\"]\n"
+
+[written_by]
+person = "Example Person (made up)"
+assistant = "Claude Code, Claude Opus 5.6"
+at = "2026-12-25T12:00:00+00:00"
+
+[approved_by]
+kind = "person"
+person = "Example Person (made up)"
+role = "Example only"
+at = "2026-12-25T12:00:00+00:00"

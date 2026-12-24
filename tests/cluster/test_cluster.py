@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import pytest
+from helping import approve_file, approved, with_model
 from vsl_signals.cluster import Cluster, Hub, HubGone, RulesChanged, line
 from vsl_signals.cluster.book import read_book
 from vsl_signals.cluster.hub import main
@@ -76,6 +77,11 @@ def shared(*names, rule=(), outside=(), **agents):
             "people": {"approve": ["Field lead"], "release": ["Field lead"]}}
 
 
+def thinks(name, book, actions, model, calls=20):
+    book = with_model(book, calls)
+    return Agent(name, book, actions, model, approved(book))
+
+
 def side(cluster, name, bank, agent=None, **more):
     agent = agent or f"{name[0]}1"
     return cluster.add(name, rules=shared(agent, **more), agents=[Agent(agent, own(), [pay(bank)])])[agent]
@@ -88,7 +94,7 @@ def ask(node, amount, caller=ANA, **more):
 @pytest.fixture
 def rules(tmp_path):
     (tmp_path / "rules.toml").write_text(RULES)
-    return tmp_path / "rules.toml"
+    return approve_file(tmp_path / "rules.toml")
 
 
 @pytest.fixture
@@ -186,9 +192,10 @@ def steps(*todo):
 
 
 def crossing(two, bank, left_model, right_model):
-    two[0].add("left", rules=shared(l1={"hands_to": ["r1"]}, outside=["r1"]), agents=[
-        Agent("l1", own("r1"), [pay(bank), hand_over_to("r1")], left_model, 6)])
-    two[1].add("right", rules=shared("r1", outside=["l1"]), agents=[Agent("r1", own(accept=["l1"]), [pay(bank)], right_model, 6)])
+    left, right = shared(l1={"hands_to": ["r1"]}, outside=["r1"]), shared("r1", outside=["l1"])
+    two[0].add("left", rules=left, approval=approved(left), agents=[
+        thinks("l1", own("r1"), [pay(bank), hand_over_to("r1")], left_model, 6)])
+    two[1].add("right", rules=right, approval=approved(right), agents=[thinks("r1", own(accept=["l1"]), [pay(bank)], right_model, 6)])
 
 
 def test_a_case_crosses_between_fields_and_machines(two):
@@ -206,6 +213,7 @@ def test_a_case_crosses_between_fields_and_machines(two):
 
 def test_what_the_cluster_wants_done_counts_anywhere_in_it(tmp_path, rules):
     rules.write_text(RULES + '[job]\nmust_do = ["pay"]\n')
+    approve_file(rules)
     for i, (l_model, r_model, end) in enumerate([
             (steps(Ask("pay", {"amount": 1}), Ask("hand_over_to_r1", {"note": "x"})), steps(), "finished"),
             (steps(Ask("hand_over_to_r1", {"note": "x"})), steps(), "out of steps")]):
@@ -216,16 +224,29 @@ def test_what_the_cluster_wants_done_counts_anywhere_in_it(tmp_path, rules):
         assert (both[0].case("j")["with"], both[0].case("j")["status"]) == ("r1", end)
 
 
+def test_one_cap_on_ai_calls_for_every_machine(tmp_path, rules):
+    rules.write_text(RULES + "[ai_calls]\ncalls_per_day = 3\n")
+    approve_file(rules)
+    with Hub("team", rules=rules, state=tmp_path / "hub", key=KEY, durable=False) as hub:
+        both = [machine(hub), machine(hub)]
+        for cluster, field in zip(both, ("left", "right")):
+            book = shared(field[0] + "1")
+            cluster.add(field, rules=book, approval=approved(book), agents=[thinks(field[0] + "1", own(), [pay(Bank())], steps())])
+        ended = [c[f].case(c[f].run("x", caller=ANA))["status"] for _ in range(2) for c, f in zip(both, ("left", "right"))]
+        assert ended == ["finished"] * 3 + ["stopped"]
+
+
 # -- joining and leaving ------------------------------------------------
 
 def test_a_field_moves_to_another_machine_with_its_open_work(two):
     bank = Bank()
-    agent = lambda: [Agent("l1", own(), [pay(bank)], steps(Ask("pay", {"amount": 60}), Ask("pay", {"amount": 50})))]  # noqa: E731
-    two[0].add("left", rules=shared("l1"), agents=agent())
+    book = shared("l1")
+    agent = lambda: [thinks("l1", own(), [pay(bank)], steps(Ask("pay", {"amount": 60}), Ask("pay", {"amount": 50})))]  # noqa: E731
+    two[0].add("left", rules=book, approval=approved(book), agents=agent())
     two[0]["left"].run("x", caller=ANA, case="j")
     two[0].remove("left")
     assert two[0].fields == {}
-    two[1].add("left", rules=shared("l1"), agents=agent())
+    two[1].add("left", rules=book, approval=approved(book), agents=agent())
     waiting, = two[1].waiting()
     two[1].approve(waiting["call_id"], "c")
     two[1].carry_on()

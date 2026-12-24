@@ -1,11 +1,26 @@
 # Changelog
 
-## 0.9.0 (not yet released): connect a model in one line
+## 0.9.0 (not yet released): AI calls are declared, capped, recorded and approved
 
-- **New: `vsl_signals.models`.** `chat` connects any service with an OpenAI-style chat endpoint, including a model on your own machine. `claude_code` uses Claude Code's own sign-in. Before, you had to copy them from the examples folder. They need nothing extra installed.
-- The model still only asks. It is never given the actions, the rules or the limits.
-- **Changed from the copied file:** `chat` says at the start if the key is missing. Another service is sent a key only if you name one with `key_from`; before, it was sent your OpenAI key. A key isn't passed on if the service redirects elsewhere.
-- **Moved:** `examples/models.py` is gone. Change `from models import chat` to `from vsl_signals.models import chat`. A copy you already made keeps working.
+**An agent with a model does not start until its rules file says which models it may use and why, when each is used, how often to try again, and the most calls it may make. A person must then approve the file.** Before, `node.run()` called whatever function it was given, and the ledger didn't show it.
+
+**What to change if you use `model=`:**
+
+1. Add `[[model]]` and `[ai_calls]` to each agent's rules file. For a function of your own, use `provider = "my own"` and keep `model=`.
+2. Remove `most_steps`. `calls_per_job` replaces it, and counts every try.
+3. Have a person run `signals-approve rules.toml agent.py`, and `signals-approve` on a Field's or Cluster's rules.
+
+If you only use `node.ask()`, nothing changes.
+
+- **New: models built in.** Claude, OpenAI, a model on your own machine, any OpenAI-style service, and Claude Code, using each one's own way of asking for tools. Nothing extra to install. `examples/models.py` is gone.
+- **New: a model is chosen by the rules,** by the job or because another failed. The AI never chooses. An answer from a model that isn't declared is not used.
+- **New: the retry rule.** Signals never tries again unless the file says so, and never more than 10 times.
+- **New: caps** on calls for each job and day, and on tokens for each day. A Field or Cluster can add one for all its agents, and list the models they may use.
+- **New: every AI call is in the ledger,** with an ID, the model, why it was chosen, which try, what became of it, and the tokens. Never the wording. `node.ai_calls()` lists them.
+- **New: `signals-approve`.** An AI may write and review the rules. Only a person approves them. It is kept with the time and a hash of the rules, and any change needs approving again.
+- **Changed:** if a model fails, `node.run()` no longer raises its error. The job becomes `stopped`, `run.why` says why, and `node.try_again()` starts it again.
+
+[docs/models.md](docs/models.md) has the details, and what an approval does not prove.
 
 ## 0.8.0 (2026-12-24): an approval covers only what the person was shown
 

@@ -1,0 +1,16 @@
+# An example. Nobody real approved this. Approve your own rules with signals-approve.
+# Made by signals-approve. The agent does not start if rules_hash is not that of the rules.
+rules_hash = "sha256:e912d99ba9e4713316fed1adcc435c08fe7109e9b66559c18d2b258bfa547a83"
+# The rules as they were last approved, to show what has changed.
+last_approved = "# The messages agent tells the customer how it ended. It never closes a case in silence.\nbusiness = \"Online shop\"\n\n[handover]\naccept_from = [\"payments\"]\n\n[job]\nmust_do = [\"write_to_customer\"]\n\n[[rule]]\nid = \"MSG-01\"\naction = \"write_to_customer\"\nsay = \"One message for each case\"\nrequire = \"fact.already_written == false\"\n\n[hold]\nafter_refusals = 5\nwithin = \"1 day\"\napplies_to = \"caller.id\"\n\n[people]\napprove = [\"Support lead\"]\nrelease = [\"Support lead\"]\n\n# Which AI model it may use, why, and when. Here a fixed script stands in for one.\n[[model]]\nid = \"MESSAGES\"\nprovider = \"my own\"\nname = \"script\"\nreason = \"Stands in for a real model, so the example runs without an AI account\"\nuse_when = \"normally\"\nretry = {most_tries = 3, only_if = [\"too busy\", \"service down\", \"timed out\"], wait = \"2 seconds\"}\n\n# The most AI calls it may make. Every try counts, whatever came of it.\n[ai_calls]\ncalls_per_job = 20\ncalls_per_day = 500\n"
+
+[written_by]
+person = "Example Person (made up)"
+assistant = "Claude Code, Claude Opus 5.6"
+at = "2026-12-25T12:00:00+00:00"
+
+[approved_by]
+kind = "person"
+person = "Example Person (made up)"
+role = "Example only"
+at = "2026-12-25T12:00:00+00:00"

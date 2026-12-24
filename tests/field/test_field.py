@@ -7,12 +7,18 @@ from itertools import product
 from pathlib import Path
 
 import pytest
+from helping import approved, with_model
 from vsl_signals.field import Agent, Field
 from vsl_signals.node import Action, Ask, CannotStart, FolderPost, Node, RuleProblem, Say, hand_over_to
 from vsl_signals.node.memory import Memory
 
 ANA, BEN = {"id": "ana"}, {"id": "ben"}
 PEOPLE = {"a": "Own lead", "b": "Other lead", "f": "Field lead", "x": "Stranger"}
+
+
+def thinks(name, book, actions, model, calls=20):
+    book = with_model(book, calls)
+    return Agent(name, book, actions, model, approved(book))
 
 
 class Bank:
@@ -221,10 +227,10 @@ def moving(folder, one, two, bank=None, post=None, outside=(), must_do=("pay",),
     first = own()
     first["rule"] += [rule_for(f"hand_over_to_{t}") for t in targets]
     second = own("Other lead", handover={"accept_from": ["one"]})
-    return Field("team", state=folder, who_is=PEOPLE.get, durable=False, post=post,
-                 rules=shared(agents={"one": {"hands_to": targets}, "two": {}}, outside=list(outside), job={"must_do": list(must_do)}, **more),
-                 agents=[Agent("one", first, [pay(bank), *(hand_over_to(t) for t in targets)], one, 5),
-                         Agent("two", second, [pay(bank)], two, 5)])
+    book = shared(agents={"one": {"hands_to": targets}, "two": {}}, outside=list(outside), job={"must_do": list(must_do)}, **more)
+    return Field("team", state=folder, who_is=PEOPLE.get, durable=False, post=post, rules=book, approval=approved(book),
+                 agents=[thinks("one", first, [pay(bank), *(hand_over_to(t) for t in targets)], one, 5),
+                         thinks("two", second, [pay(bank)], two, 5)])
 
 
 def give(to="two"):
@@ -253,8 +259,8 @@ def test_work_done_by_one_agent_counts_for_the_case(tmp_path):
 
 def test_a_case_leaves_the_field_only_when_the_field_is_satisfied(tmp_path):
     post = FolderPost(tmp_path / "post")
-    book = own("Other lead", handover={"accept_from": ["one"]})
-    away = Node("away", rules=book, actions=[pay(Bank())], state=tmp_path / "away", who_is=PEOPLE.get, durable=False,
+    book = with_model(own("Other lead", handover={"accept_from": ["one"]}))
+    away = Node("away", rules=book, approval=approved(book), actions=[pay(Bank())], state=tmp_path / "away", who_is=PEOPLE.get, durable=False,
                 post=post, model=steps(PAY))
     f = moving(tmp_path / "f", steps(give("away"), PAY, give("away")), steps(), post=post, outside=["away"])
     f.run("x", caller=ANA, case="j")
@@ -376,8 +382,9 @@ def test_the_model_is_told_what_the_fields_people_can_allow(tmp_path):
     def model(messages, tools):
         seen.extend(tools)
         return Say("ok")
-    f = Field("team", rules=shared(LIMIT, agents={"one": {}}), state=tmp_path, who_is=PEOPLE.get, durable=False,
-              agents=[Agent("one", own(), [pay(Bank())], model)])
+    book = shared(LIMIT, agents={"one": {}})
+    f = Field("team", rules=book, approval=approved(book), state=tmp_path, who_is=PEOPLE.get, durable=False,
+              agents=[thinks("one", own(), [pay(Bank())], model)])
     f.run("x", caller=ANA)
     assert seen[0]["a_person_can_allow"] == ["own ask", "team total"]
 

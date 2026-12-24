@@ -30,19 +30,33 @@ from vsl_signals import Node, Field, Cluster
 
 ## Connect your AI model
 
-Signals runs the model you choose. It includes no model of its own, and calls an AI company only if you connect one:
+Signals includes no model of its own. You declare the ones the agent may use in its rules file, with a reason for each:
 
-```python
-from vsl_signals.models import chat, claude_code
+```toml
+[[model]]
+id = "MAIN"
+provider = "claude"             # or "openai", "local", "another service", "claude code", "my own"
+name = "<model name>"
+reason = "Good enough for short refund chats, at a low price"
+use_when = "normally"           # another could be "job.amount > 500" or "MAIN failed"
+retry = {most_tries = 3, only_if = ["too busy", "service down", "timed out"], wait = "2 seconds"}
 
-model = chat("<model name>")                              # OpenAI. Reads OPENAI_API_KEY
-model = chat("llama3", "http://localhost:11434/v1")       # a model on your own machine
-model = claude_code("claude-haiku-5-5")                   # uses Claude Code's own sign-in
-
-node = Node(..., model=model)
+[ai_calls]
+calls_per_job = 20              # every try counts
+calls_per_day = 2000
 ```
 
-`node.run()` asks the model for its next step, checks it against the rules, does it if they allow it, and tells the model what happened, until the job is done. If your agent already calls a model, for example in LangGraph, leave `model` out and send each action through `node.ask()`.
+**Without all of this, the agent does not start.** It also needs a person's approval:
+
+```
+signals-approve rules.toml agent.py
+```
+
+An AI may write and review the rules, but only a person approves them. The approval is recorded with the time and a hash of the rules. Change the rules, and they need approving again.
+
+`node.run()` then asks the model for its next step, checks it against the rules, does it if they allow it, and tells the model what happened, until the job is done. Every AI call is recorded: which model, why that one, which try, and the tokens it used.
+
+[docs/models.md](https://github.com/supersemantics/vsl-signals/blob/main/docs/models.md) has the rest. If your agent already calls a model, for example in LangGraph, you need none of this: send each action through `node.ask()`.
 
 ## Try it
 
@@ -55,7 +69,7 @@ python examples/refund_team/refund_team.py
 python examples/swarm/swarm.py
 ```
 
-No AI account is needed: the "models" are fixed scripts.
+No AI account is needed: the "models" are fixed scripts, and their rules come with a made-up approval.
 
 | Example | What it shows |
 |---|---|
@@ -86,11 +100,13 @@ Rules are written the same way in all three layers.
 1. The business fills in [`RULES_FORM.md`](https://github.com/supersemantics/vsl-signals/blob/main/RULES_FORM.md), in its own words.
 2. A developer, or a coding agent, copies [`examples/start_here`](https://github.com/supersemantics/vsl-signals/tree/main/examples/start_here) and connects your systems.
 3. `signals-check rules.toml agent.py` says what is wrong or missing before anything runs.
+4. A person reads the rules and approves them: `signals-approve rules.toml agent.py`.
 
 [docs/node.md](https://github.com/supersemantics/vsl-signals/blob/main/docs/node.md) has the rest, including [what you must provide](https://github.com/supersemantics/vsl-signals/blob/main/docs/node.md#what-you-must-provide) and [what it does not do](https://github.com/supersemantics/vsl-signals/blob/main/docs/node.md#what-it-does-not-do). Read those two before you rely on it.
 
 ## More
 
+- [docs/models.md](https://github.com/supersemantics/vsl-signals/blob/main/docs/models.md): AI models, retries, caps and approval
 - [VOCABULARY.md](https://github.com/supersemantics/vsl-signals/blob/main/VOCABULARY.md): the VSL name for each part, and where Signals doesn't fully match VSL yet
 - [docs/record-format.md](https://github.com/supersemantics/vsl-signals/blob/main/docs/record-format.md): what is written to the ledger
 - [CHANGELOG.md](https://github.com/supersemantics/vsl-signals/blob/main/CHANGELOG.md): what changed, and how to move from the three separate packages

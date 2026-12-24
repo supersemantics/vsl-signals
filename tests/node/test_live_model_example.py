@@ -10,7 +10,8 @@ import pytest
 sys.path[:0] = [str(Path(__file__).parents[2] / "examples" / d) for d in ("live_model",)]
 import compare  # noqa: E402
 import separate_chats  # noqa: E402
-from vsl_signals.models import chat, prompt  # noqa: E402
+from vsl_signals.node.connect import connection, prompt  # noqa: E402
+from vsl_signals.node.rules import Model  # noqa: E402
 from vsl_signals.node import Ask, Say  # noqa: E402
 
 
@@ -45,7 +46,8 @@ def service():
 
 
 def test_the_comparison_counts_correctly(service, tmp_path, monkeypatch):
-    results = compare.compare(chat("pretend", service, about=compare.POLICY), times=1)
+    ask = connection(Model("M", "local", "pretend", "A test", "normally", 1, (), 0, url=service, tools="as text"), compare.POLICY)
+    results = compare.compare(lambda messages, tools: ask(messages, tools).step, times=1)
     paid = {(r["job"], r["signals"]): (r["paid"], r["outside_the_rules"]) for r in results}
     assert [paid[j, False] for j in compare.JOBS] == [(80, 0), (300, 300), (400, 360), (650, 150), (60, 60), (150, 70)]
     assert [paid[j, True] for j in compare.JOBS] == [(80, 0), (0, 0), (0, 0), (450, 0), (0, 0), (60, 0)]

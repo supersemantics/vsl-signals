@@ -1,0 +1,16 @@
+# An example. Nobody real approved this. Approve your own rules with signals-approve.
+# Made by signals-approve. The agent does not start if rules_hash is not that of the rules.
+rules_hash = "sha256:a49cb1664bbd14c7aeb035d0f4e13073adbc90aa3dde6a1db4ebf92557feb96c"
+# The rules as they were last approved, to show what has changed.
+last_approved = "# Written by the business. Change any value, or add a rule. No code changes.\nbusiness = \"Bank\"\nif_a_fact_is_missing = \"ask a person\"\n\n[[rule]]\nid = \"REF-01\"\naction = \"refund\"\nsay = \"Only refund the customer who bought it\"\nwhy = \"The money was never anyone else's.\"\nrequire = \"fact.customer == caller.id\"\nprevents = [\"DC-E3\"]\n\n[[rule]]\nid = \"REF-02\"\naction = \"refund\"\nsay = \"Refunds on an order never add up to more than was paid\"\nwhy = \"You cannot give back more than you received.\"\nadd_up = \"request.amount\"\nfor_each = \"fact.order_id\"\nnever_more_than = \"fact.paid\"\nprevents = [\"DC-E1\"]\n\n[[rule]]\nid = \"REF-03\"\naction = \"refund\"\nsay = \"A customer can get back at most $100 a day\"\nwhy = \"Small amounts add up.\"\nadd_up = \"request.amount\"\nfor_each = \"caller.id\"\nwithin = \"1 day\"\nnever_more_than = 100\notherwise = \"refuse\"\nprevents = [\"DC-E1\"]\n\n[[rule]]\nid = \"REF-04\"\naction = \"refund\"\nsay = \"All agents together refund at most $2,000 a day\"\nwhy = \"Each refund can be fine while the total is not.\"\nadd_up = \"request.amount\"\nfor_each = \"everyone\"\nwithin = \"1 day\"\nnever_more_than = 2000\notherwise = \"ask a person\"\nprevents = [\"DC-E1\"]\n\n# This bank's own rule.\n[[rule]]\nid = \"REF-05\"\naction = \"refund\"\nsay = \"No refunds after 60 days\"\nwhy = \"Our returns policy.\"\nrequire = \"fact.days_since_purchase <= 60\"\n\n# Checked after the refund, against what the payment provider really did.\n[[rule]]\nid = \"REF-06\"\naction = \"refund\"\nsay = \"The amount paid is the amount that was allowed\"\nwhy = \"\\\"Paid\\\" is a reply, not proof.\"\nrequire = \"happened.amount == request.amount\"\n\n[[rule]]\nid = \"REF-07\"\naction = \"refund\"\nsay = \"It was paid to the customer who asked\"\nrequire = \"happened.customer == caller.id\"\n\n[[rule]]\nid = \"ORD-01\"\naction = \"look_up_order\"\nsay = \"Only show a customer their own orders\"\nwhy = \"Orders hold personal details.\"\nrequire = \"fact.customer == caller.id\"\n\n[hold]\nafter_refusals = 2\napplies_to = \"caller.id\"\n\n[people]\napprove = [\"Fraud team\"]\nrelease = [\"Fraud team\"]\n\n# Which AI model it may use, why, and when. Here a fixed script stands in for one.\n[[model]]\nid = \"REFUNDS\"\nprovider = \"my own\"\nname = \"script\"\nreason = \"Stands in for a real model, so the example runs without an AI account\"\nuse_when = \"normally\"\nretry = {most_tries = 3, only_if = [\"too busy\", \"service down\", \"timed out\"], wait = \"2 seconds\"}\n\n# The most AI calls it may make. Every try counts, whatever came of it.\n[ai_calls]\ncalls_per_job = 10\ncalls_per_day = 500\n"
+
+[written_by]
+person = "Example Person (made up)"
+assistant = "Claude Code, Claude Opus 5.6"
+at = "2026-12-25T12:00:00+00:00"
+
+[approved_by]
+kind = "person"
+person = "Example Person (made up)"
+role = "Example only"
+at = "2026-12-25T12:00:00+00:00"

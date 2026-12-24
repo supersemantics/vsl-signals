@@ -2,9 +2,13 @@
 import json
 import os
 import sqlite3
+import subprocess
+import sys
 from pathlib import Path
 
-from vsl_signals.node import Action, Node
+sys.path.insert(0, str(Path(__file__).parents[1]))
+from helping import approved, with_model  # noqa: E402
+from vsl_signals.node import Action, Node  # noqa: E402
 
 ORDERS = {"A1": {"customer": "ana", "paid": 80, "days": 5}, "A2": {"customer": "ana", "paid": 450, "days": 5},
           "A3": {"customer": "ana", "paid": 60, "days": 90}, "B1": {"customer": "ben", "paid": 300, "days": 5}}
@@ -93,12 +97,15 @@ def checked(**changes):
     return {**book, "rule": book["rule"] + RIGHT}
 
 
-def shop(folder, bank=None, name="agent", safe=True, facts=look_up, book=None, look=None, **options):
+def shop(folder, bank=None, name="agent", safe=True, facts=look_up, book=None, look=None, calls=20, **options):
     bank = bank or Bank(folder)
     pay = Action("refund", run=bank.pay, args={"order_id": "text", "amount": "number"}, facts=facts,
                  fact_names=FACTS, safe_to_retry=safe, happened=look,
                  happened_names=("amount", "order_id", "times") if callable(look) else ())
-    return Node(name, rules=book or (checked() if callable(look) else rules()), actions=[pay], state=Path(folder) / "state", who_is=who_is,
+    book = book or (checked() if callable(look) else rules())
+    if options.get("model"):
+        book = with_model(book, calls)
+    return Node(name, rules=book, approval=approved(book) if options.get("model") else None, actions=[pay], state=Path(folder) / "state", who_is=who_is,
                 **{"durable": False, **options})
 
 
@@ -107,3 +114,10 @@ ANA, BEN = {"id": "ana"}, {"id": "ben"}
 
 def refund(node, order, amount, caller=ANA, **more):
     return node.ask("refund", {"order_id": order, "amount": amount}, caller=caller, **more)
+
+
+def child_code(folder, code):
+    """Runs code in another program, which may be killed."""
+    start = (f"import sys; sys.path.insert(0, {str(Path(__file__).parent)!r})\nfrom pathlib import Path\nfrom shop import *\n"
+             f"folder = Path({str(folder)!r})\n")
+    return subprocess.run([sys.executable, "-c", start + code], capture_output=True, text=True, timeout=60)

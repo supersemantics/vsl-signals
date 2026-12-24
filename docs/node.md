@@ -46,7 +46,7 @@ The developer connects the actions:
 ```python
 from vsl_signals import Action, Node
 
-node = Node("refund-agent", rules="shop_rules.toml", state="state", who_is=my_sign_in, model=my_model,
+node = Node("refund-agent", rules="shop_rules.toml", state="state", who_is=my_sign_in,
             actions=[Action("refund", run=pay, args={"order_id": "text", "amount": "number"},
                             facts=look_up_order, fact_names=("order_id", "customer", "paid", "days_since_purchase"),
                             happened=look_up_payment, happened_names=("amount",), safe_to_retry=True)])
@@ -68,6 +68,7 @@ From a [copy of the repo](../README.md#try-it), it runs an online shop and a ban
 1. The business fills in [`RULES_FORM.md`](../RULES_FORM.md), in its own words.
 2. A developer, or a coding agent such as Claude Code or Codex, copies [`examples/start_here`](../examples/start_here) and connects your systems. [`AGENTS.md`](../AGENTS.md) tells a coding agent how, and what it must never do.
 3. `signals-check rules.toml agent.py` says what is wrong or missing before anything runs, tries the business's own examples, and reads each rule back in words. The business should read that part.
+4. A person approves the rules: `signals-approve rules.toml agent.py`. An agent with a model does not start without it.
 
 A question the business hasn't answered goes in `not_answered` in the rules file. The agent won't start until the list is empty.
 
@@ -144,7 +145,8 @@ Give your own ledger an `append_many(entries)` as well if you can: each decision
 | `finished` | Everything has settled |
 | `waiting` | Something waits for a person, or nobody can tell yet what happened. `waiting_for` lists the requests |
 | `held` | On hold until a named person releases it |
-| `out of steps` | The model used every step it was allowed |
+| `out of steps` | It made every AI call it was allowed |
+| `stopped` | No AI model could be asked. `why` says why. `node.try_again(run_id)` starts it again |
 
 ```python
 node.approve(call_id, proof)
@@ -185,18 +187,7 @@ accept_from = ["desk"]
 
 ## Connecting a real model
 
-```python
-from vsl_signals.models import chat, claude_code
-
-chat("<model name>")                                        # OpenAI. Reads OPENAI_API_KEY
-chat("<model name>", "https://<service>/v1", "<KEY_NAME>")  # any OpenAI-style service. KEY_NAME is the environment variable, not the key
-chat("llama3", "http://localhost:11434/v1")                 # on your own machine, no key
-claude_code("claude-haiku-5-5")                             # Claude Code's own sign-in
-```
-
-Give one to `Node(..., model=...)`. Both take `about="..."`, what the agent should know about its job. The model gets text and returns text, and sees everything in the conversation, so choose a service you may send that to.
-
-For any other model, write `model(messages, tools)` and return an `Ask` or a `Say`. [`prompt` and `understand`](../src/vsl_signals/models.py) do the wording and the reading for you. If the model fails, `node.run` raises its error, and `node.resume()` picks the job up where it stopped.
+The rules file declares each model, the reason for it, when it is used, how often to try again, and a cap. A person then approves the file. Without that, the agent does not start: [docs/models.md](models.md).
 
 To compare a real model with and without Signals on six tricky requests:
 
@@ -213,6 +204,7 @@ python examples/live_model/separate_chats.py claude-code:claude-haiku-5-5
 - **Holds until a named person releases it.** Time, a restart or the agent cannot.
 - **Asks a person when a fact is missing.** They cannot wave it through while it is still missing. If it turns up and breaks a rule, the rule decides again. An approval covers only the reasons the person was shown.
 - **Checks the result,** not just the reply, if you tell it how.
+- **Governs every AI call** like an action: a declared model, a retry rule, a cap, and a record of each try.
 - **Records each decision** in your ledger, without customers' names, amounts or wording. `node.trace(call_id)` follows a request back to whoever asked.
 
 ## What you must provide
@@ -228,7 +220,8 @@ python examples/live_model/separate_chats.py claude-code:claude-haiku-5-5
 - It does not stop a model being fooled, or saying something untrue to a customer.
 - A fooled model can still make a wrong request that is within every rule. The rules cap the damage.
 - It has been tried with one live model, Claude Haiku 5.5, in small tests with pretend payments:
-  - In single chats the model kept to the rules in its prompt, so no money went wrong with or without Signals (12 jobs each way).
+  - In single chats, 12 jobs each way with version 0.9.0: without Signals it paid $650 against a $500 daily limit, both times it was asked, although its prompt gave the limit. With Signals it paid nothing outside the rules. It kept to the other rules by itself. In an earlier run, with the actions described as text, it kept to all of them.
+  - Asked to refund $80 in parts of $30, it paid little or nothing, with and without Signals. Rules can stop a wrong payment. They can't make a model do a job.
   - With one customer in three separate chats, the $500 daily limit was passed without Signals ($730 paid, both tries). With Signals $450 was paid and the rest waited for a person. No single chat could see the day's total. A total kept in your own code would catch this too.
 - If the other agent never answers again, a case on offer stays on offer. Bring that agent back, or start a new case.
 - A handover carries what this customer has used up, not everyone's totals. For a limit across all customers and agents, give the agents the same `state` folder.

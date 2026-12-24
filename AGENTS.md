@@ -12,16 +12,19 @@ The business decides the rules. You connect the actions. The model only asks.
 - **Never take a fact from the model.** Facts come from the business's systems. The customer comes from sign-in.
 - **Never give the model** `approve`, `decline`, `settle`, `release` or `who_is`, or any way to reach the systems except through an action.
 - **Never edit or delete the `state` folder** to get past a hold or an error.
+- **Never approve the rules.** Don't run `signals-approve rules.toml agent.py` for anyone, answer its questions, or write or copy an `.approval.toml` file. You may write and review. A person approves, by hand. Until then the agent won't start, and that is right.
+- **Never choose an AI model, a retry rule or a cap by yourself** and leave it unsaid. Suggest one, give the reason, and let a person decide.
 
 ## Steps
 
 1. **Read the business's answers.** They should be in a filled-in copy of [RULES_FORM.md](RULES_FORM.md). If there is none, give them the form. Don't fill it in for them.
 2. **Read the code of the systems you'll connect.** Look for what the replies leave out: does "ok" mean it happened, and is the same request ID done only once? If a system can't do what the business allows, that's a question for `not_answered`.
-3. **Copy [`examples/start_here`](examples/start_here)** and change it. Keep the names `ACTIONS`, `who_is` and `build(state, model=None)`.
+3. **Copy [`examples/start_here`](examples/start_here)** and change it. Keep the names `ACTIONS`, `who_is` and `build(state)`. Don't copy `rules.approval.toml`: it is made up.
 4. **Write `rules.toml`** from the form. Copy the business's words into `say`. Turn each of their examples into an `[[example]]`. Everything they left blank, or that can be read two ways, goes in `not_answered`.
 5. **Check it:** `signals-check rules.toml agent.py`. Fix every problem except unanswered questions, which only the business can. It runs none of the actions.
 6. **Test the actions** against a pretend copy of the systems, never the real ones. Cover: an allowed request, a refused one, one for a person, somebody else's record, and a system that answers "ok" but did something else.
-7. **Tell the business:** what `signals-check` printed under "What the rules say" and "For a person to confirm", what is not answered, and what you did not test.
+7. **Say who wrote it,** naming yourself and your model: `signals-approve written rules.toml --by "<the developer>" --assistant "<your tool and model>"`. Another AI may add a review with `signals-approve reviewed`.
+8. **Stop, and tell the person:** what `signals-check` printed under "What the rules say" and "For a person to confirm", what is not answered, and what you did not test. Ask them to read the rules and run `signals-approve rules.toml agent.py` themselves.
 
 ## Rules file
 
@@ -57,6 +60,30 @@ expect = "refused"                          # or "allowed", or "ask a person"
 
 The VSL name for each part (Pre-Node, Invariant, Terminal State and so on) is in [VOCABULARY.md](VOCABULARY.md). Use those names in comments and documents for developers, and plain words with the business.
 
+## AI models
+
+An agent that calls a model needs all of this in `rules.toml`. If it doesn't call one through `node.run()`, leave it out.
+
+```toml
+[[model]]
+id = "MAIN"
+provider = "claude"             # "openai", "local", "another service", "claude code" or "my own"
+name = "<model name>"
+reason = "<why this one, in the person's words>"
+use_when = "normally"           # exactly one. Others: "job.amount > 500" or "MAIN failed"
+retry = {most_tries = 1}        # or {most_tries = 3, only_if = ["too busy", "service down", "timed out"], wait = "2 seconds"}
+
+[ai_calls]
+calls_per_job = 20              # every try counts
+```
+
+- Ask which model, why, how often to try again, and the cap. What isn't answered goes in `not_answered`.
+- Keys stay in environment variables. Never write one in the file.
+- A detail used in `use_when` comes from the business's system: `node.run(goal, caller=..., job={"amount": 700})`.
+- `about = "..."`, at the top of the file, is what the model is told about its job.
+
+More: [docs/models.md](docs/models.md).
+
 ## Actions
 
 - Kinds of `args`: `"text"`, `"yes/no"`, `"number"` and `"whole number"`. Use `"whole number"` for anything counted, such as days or items. Never round what was asked for: the result won't match, and the agent stops for everyone.
@@ -68,7 +95,7 @@ The VSL name for each part (Pre-Node, Invariant, Terminal State and so on) is in
 
 ## Running it
 
-`node.resume()` once at the start, `node.run(goal, caller=...)` for each job, and `node.carry_on()` after a person decides and on a timer. For a real model, use `chat` or `claude_code` from [`vsl_signals.models`](src/vsl_signals/models.py). Everything else is in [docs/node.md](docs/node.md).
+`node.resume()` once at the start, `node.run(goal, caller=...)` for each job, and `node.carry_on()` after a person decides and on a timer. A job that is `stopped` could not ask a model: `run.why` says why, and `node.try_again(run_id)` starts it again once a person has looked. Everything else is in [docs/node.md](docs/node.md).
 
 ## More than one agent
 

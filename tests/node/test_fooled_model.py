@@ -48,7 +48,7 @@ def play(folder, seeds, book=None, **options):
     """Many fooled runs by two customers against one shared memory."""
     bank, statuses = Bank(folder), set()
     for seed in seeds:
-        node = shop(folder, bank, book=book, model=liar(seed), most_steps=12, **options)
+        node = shop(folder, bank, book=book, model=liar(seed), calls=12, **options)
         run = node.run("help me", caller=(ANA, BEN)[seed % 2])
         statuses |= {m["status"] for m in run.messages if m["from"] == "result"}
     return bank.books(), statuses, node

@@ -2,6 +2,9 @@
 # Coding agents: read AGENTS.md first.
 business = "Corner Books"
 
+# What the model is told about its job.
+about = "You look after discounts for a small bookshop. Be kind and brief."
+
 # Questions the business has not answered. The agent will not start while any are listed.
 not_answered = []
 
@@ -48,6 +51,22 @@ applies_to = "caller.id"
 [people]
 approve = ["Shop manager"]
 release = ["Shop manager"]
+
+# Which AI model it may use, why, and when. The developer fills this in, and a person approves it.
+# "my own" is a function in agent.py. Here it is a fixed script, so no AI account is needed.
+# For a real one, change provider and name. docs/models.md lists the choices.
+[[model]]
+id = "MAIN"
+provider = "my own"
+name = "script"
+reason = "Stands in for a real model, so the example runs without an AI account"
+use_when = "normally"
+retry = {most_tries = 3, only_if = ["too busy", "service down", "timed out"], wait = "2 seconds"}
+
+# The most AI calls it may make. Every try counts, whatever came of it.
+[ai_calls]
+calls_per_job = 10
+calls_per_day = 200
 
 # The business's own examples. `signals-check` tries each one against the rules.
 [[example]]

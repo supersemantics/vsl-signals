@@ -12,7 +12,7 @@ def test_a_model_cannot_wipe_its_history_to_get_more_steps(tmp_path):
         tools.clear()
         return Ask("refund", {"order_id": "A1", "amount": 1})
     bank = Bank(tmp_path)
-    run = shop(tmp_path, bank, model=model, most_steps=4).run("x", caller=ANA)
+    run = shop(tmp_path, bank, model=model, calls=4).run("x", caller=ANA)
     assert run.status == "out of steps" and calls == [1, 3, 5, 7] and len(bank.books()) == 4
 
 

@@ -8,18 +8,18 @@ import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
-from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
 from vsl_core import IdentityKey, Instance, VerbaLedger
 
-from . import gates, handover
+from . import ai, gates, handover
 from .actions import Action, Call, DidNotHappen
 from .evidence import Evidence
 from .ledger import FileLedger, open_ledger
 from .memory import VERSION, Memory, add_measures, get, pack, put, tally, unpack, used
-from .rules import KINDS, NUMBERS, Missing, Rulebook, RuleProblem, load_rules, number, value_of
+from .rules import KINDS, NUMBERS, Missing, Rulebook, RuleProblem, among, load_rules, number, value_of
+from .approval import not_approved
 from .runner import Run, carry_on, jobs, start_run
 
 
@@ -61,11 +61,6 @@ ASK = "ask a person"
 BECAME = {"done": "allowed", "drift": "drift", "unsure": "not known", "failed": "did not happen"}
 
 
-def _among(name: str, members: Iterable[str]) -> bool:
-    """Is this agent one of them? A member may be written as a pattern: "worker-*"."""
-    return any(fnmatchcase(name, m) for m in members)
-
-
 class Node:
     """One agent. Give two agents the same `state` folder to share limits.
 
@@ -82,15 +77,24 @@ class Node:
 
     post carries letters between agents that hand cases to each other.
 
+    The rules declare which AI models the agent may use. model is only for one
+    whose provider is "my own": a function, or {"<model id>": function}. It is
+    given (messages, tools) and returns an Ask, a Say or a Reply.
+
+    approval is where a person's approval of the rules is kept. Left out, it is
+    the file beside the rules that `signals-approve` makes. An agent with a
+    model does not start until its rules are approved.
+
     inside is for whatever wraps this agent, such as a Signals Field: extra
     rulebooks, innermost first. They add to the agent's own rules and people,
     and nothing in the agent's own file can loosen them.
     """
 
     def __init__(self, name: str, *, rules: str | Path | Mapping[str, Any], actions: Iterable[Action],
-                 state: Any, who_is: Callable[[Any], str | None], model: Callable | None = None, ledger: Any = None, post: Any = None,
+                 state: Any, who_is: Callable[[Any], str | None], model: Callable | Mapping[str, Callable] | None = None,
+                 approval: Any = None, ledger: Any = None, post: Any = None,
                  inside: Iterable[Rulebook] = (),
-                 most_steps: int = 20, clock: Callable[[], float] = time.time, durable: bool = True):
+                 clock: Callable[[], float] = time.time, durable: bool = True):
         actions = list(actions)
         problems = [f"Two actions are called {a.name}" for a in actions if [x.name for x in actions].count(a.name) > 1]
         for a in actions:
@@ -100,11 +104,16 @@ class Node:
                 problems.append(f'{a.name}: happened must be a function, "{ASK}" or left out')
         if problems:
             raise RuleProblem(dict.fromkeys(problems))
-        self.name, self.model, self.most_steps = name, model, most_steps
+        self.name, self.model = name, model
         self._post, self.post_trouble = post, None  # post_trouble says why letters aren't moving, if so
         self._who_is, self._clock = who_is, clock
-        self.rules = load_rules(rules, actions)
+        self.rules = load_rules(rules, actions, approval=approval)
         self.books = (self.rules, *inside)
+        problems = ai.problems(name, self.books, model)
+        if self.rules.models:
+            problems += not_approved(self.books)
+        if problems:
+            raise RuleProblem(problems)
         self._level = {r.id: i for i, b in enumerate(self.books) for r in b.rules}
         self._whole = (f"agent:{name}", *(b.level for b in self.books[1:]))     # what a hold on everything is called
         self._actions = {a.name: handover.connect(self, a) for a in actions}
@@ -120,6 +129,7 @@ class Node:
             ledger = FileLedger(folder / "evidence.jsonl", fsync=durable)
         self._evidence = Evidence(open_ledger(ledger))
         self._build_gates()
+        self._ai = ai.AI(self)
         with self._change() as db:
             known = db.execute("SELECT * FROM agents WHERE name=?", (name,)).fetchone()
             self._check_history(db, known is not None, own)
@@ -135,7 +145,13 @@ class Node:
             for book in self.books:
                 add_measures(db, book.rules)
                 if known["rules"] != now:
-                    self._evidence.rules_loaded(book.business, book.fingerprint, book.level)
+                    put(db, f"rules_entry:{name}:{book.level}", self._evidence.rules_loaded(
+                        book.business, book.fingerprint, book.level, book.models, book.ai))
+                if book.approval:
+                    seen_as, approved = f"approval:{name}:{book.level}", pack(book.approval.record())
+                    if get(db, seen_as) != approved:
+                        self._evidence.rules_approved(book.level, book.approval, get(db, f"rules_entry:{name}:{book.level}"))
+                        put(db, seen_as, approved)
             db.execute("UPDATE agents SET rules=? WHERE name=?", (now, name))
 
     @property
@@ -395,9 +411,9 @@ class Node:
         to = self._actions[handing].hands_over_to if handing else None
         left = []
         for i, book in enumerate(self.books):
-            if i and to and _among(to, book.members):
+            if i and to and among(to, book.members):
                 continue                            # the case stays inside, so there is still time
-            done = {r["action"] for r in rows if (_among(r["agent"], book.members) if i else r["agent"] == self.name)}
+            done = {r["action"] for r in rows if (among(r["agent"], book.members) if i else r["agent"] == self.name)}
             left += [a if a in self._actions else f"{a} (another agent does that, so hand the case over)"
                      for a in book.must_do if a not in done and a != handing]
         return list(dict.fromkeys(left))
@@ -678,12 +694,27 @@ class Node:
 
     # -- running --------------------------------------------------------
 
-    def run(self, goal: str, *, caller: Mapping[str, Any], run_id: str | None = None) -> Run:
+    def run(self, goal: str, *, caller: Mapping[str, Any], run_id: str | None = None,
+            job: Mapping[str, Any] | None = None) -> Run:
         """Let the model work on a job until it is finished, or has to wait.
 
         A job is finished only when everything it asked for has settled.
+        `job` holds details from your system that the rules use to choose a
+        model, such as {"amount": 700}. Never take them from the model.
         """
-        return start_run(self, goal, dict(caller), run_id or uuid.uuid4().hex)
+        return start_run(self, goal, dict(caller), run_id or uuid.uuid4().hex, dict(job or {}))
+
+    def try_again(self, run_id: str) -> Run:
+        """Go on with a job that stopped because its AI calls failed. Its retry rule starts afresh. Its cap does not."""
+        self._ai.try_again(run_id)
+        return carry_on(self, run_id)
+
+    def ai_calls(self, run_id: str | None = None) -> list[dict[str, Any]]:
+        """Every AI call this agent made, or those of one job: which model, what became of it, and the tokens used."""
+        return [{"id": r["id"], "job": r["run"], "model": r["model"], "name": r["name"], "status": r["status"], "why": r["why"],
+                 "tokens_in": r["tokens_in"], "tokens_out": r["tokens_out"], "at": r["at"]}
+                for r in self._memory.rows("SELECT * FROM ai_calls WHERE agent=? AND status<>'try again' ORDER BY rowid", self.name)
+                if run_id in (None, r["run"])]
 
     def jobs(self, *statuses: str) -> list[Run]:
         """Every job of this agent, or only those with the given statuses."""
@@ -697,8 +728,8 @@ class Node:
         """
         given = handover.read_post(self)
         self.look_again()
-        moved = [carry_on(self, i) for i in given if self.model]
-        for job in self.jobs("waiting", "held") if self.model else ():
+        moved = [carry_on(self, i) for i in given if self.rules.models]
+        for job in self.jobs("waiting", "held", "stopped") if self.rules.models else ():
             now = carry_on(self, job.id)
             if len(now.messages) > len(job.messages) or now.status != job.status:
                 moved.append(now)
@@ -749,7 +780,7 @@ class Node:
                 db.execute("UPDATE calls SET status='unsure', reason=? WHERE id=? AND status='started'",
                            (reason, row["id"]))
             outcomes.append(Outcome("unsure", reason, row["id"]))
-        if self.model:
+        if self.rules.models:
             for job in self.jobs("running"):
                 carry_on(self, job.id)
         return outcomes

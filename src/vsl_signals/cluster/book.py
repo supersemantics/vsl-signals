@@ -11,10 +11,12 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from fnmatch import fnmatchcase
+from pathlib import Path
 from typing import Any
 
 from vsl_signals.field import Agent
 from vsl_signals.node import Action, Rulebook, RuleProblem, load_rules
+from vsl_signals.node.approval import beside
 from vsl_signals.node.rules import KINDS
 
 
@@ -61,13 +63,20 @@ def _names(value: Any) -> bool:
     return isinstance(value, list) and all(isinstance(v, str) and v for v in value)
 
 
-def read_book(name: str, text: str) -> Book:
+def approval_beside(rules: str | Path) -> str:
+    """What `signals-approve` keeps beside the Cluster's file, or "" if there is nothing."""
+    file = beside(rules)
+    return file.read_text(encoding="utf-8") if file.exists() else ""
+
+
+def read_book(name: str, text: str, approval: str = "") -> Book:
     """Raises RuleProblem listing every fault."""
     try:
         data = tomllib.loads(text, parse_float=Decimal)
     except tomllib.TOMLDecodeError as error:
         raise RuleProblem([f"The Cluster's file could not be read: {error}"]) from error
     stop: list[str] = []
+    whole = dict(data)
     fields, actions, outside = data.pop("fields", None), data.pop("actions", {}), data.pop("outside", [])
     if not _names(outside):
         stop.append('outside must be a list of names, like ["courier"]')
@@ -88,10 +97,11 @@ def read_book(name: str, text: str) -> Book:
     rules = None
     try:
         rules = load_rules(data, known.values(), level=f"cluster:{name}",
-                           members=tuple(n for f in fields.values() for n in f["agents"]))
+                           members=tuple(n for f in fields.values() for n in f["agents"]),
+                           approval=approval or None, whole=whole)
     except RuleProblem as error:
         stop += error.problems
     if stop:
         raise RuleProblem(dict.fromkeys(stop))
     return Book(rules, {f: tuple(v["agents"]) for f, v in fields.items()}, known, tuple(outside),
-                hashlib.sha256(f"{name}\n{text}".encode()).hexdigest())
+                hashlib.sha256(f"{name}\n{text}{approval}".encode()).hexdigest())

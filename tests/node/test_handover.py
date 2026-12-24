@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from shop import ANA, BEN, FACTS, Bank, checked, look_up, refund, rules, who_is
+from shop import ANA, BEN, FACTS, Bank, approved, checked, look_up, refund, rules, who_is, with_model
 from vsl_signals.node import Action, Ask, FolderPost, Node, RuleProblem, Say, hand_over_to
 from vsl_signals.node.ledger import Together
 from vsl_signals.node.memory import Memory
@@ -50,10 +50,11 @@ def book(name, **changes):
     return {**made, "rule": made["rule"] + [move]}
 
 
-def agent(folder, name, bank, post, model=None, rules=None, state=None, **options):
+def agent(folder, name, bank, post, model=None, rules=None, state=None, calls=20, **options):
     pay = Action("refund", run=bank.pay, args={"order_id": "text", "amount": "number"}, facts=look_up, fact_names=FACTS,
                  safe_to_retry=True, happened=bank.look, happened_names=("amount", "order_id", "times"))
-    return Node(name, rules=rules or book(name), actions=[pay, hand_over_to(TO[name])], state=Path(folder) / (state or name),
+    rules = with_model(rules or book(name), calls) if model else rules or book(name)
+    return Node(name, rules=rules, approval=approved(rules), actions=[pay, hand_over_to(TO[name])], state=Path(folder) / (state or name),
                 who_is=who_is, durable=False, post=post, model=model, **options)
 
 
@@ -124,7 +125,7 @@ def test_a_case_moves_and_still_belongs_to_whoever_asked(tmp_path, bank, pair):
     assert (desk.jobs()[0].status, theirs.status, len(bank.books())) == ("handed over", "finished", 1)
     first = theirs.messages[0]
     assert (first["text"], first["handed_over_by"], first["note"]) == ("Refund A1", "desk", "please pay this")
-    call = next(e.decision_id for e in payments.ledger.store.all_entries() if e.payload.get("action") or "how" in e.payload)
+    call = next(e.decision_id for e in payments.ledger.store.all_entries() if e.payload.get("action") == "refund" or "how" in e.payload)
     story = payments.trace(call)
     assert (story["asked_by"], story["agents"], len(set(story["through"]))) == (ANA, ["desk", "payments"], 2)
     # Both ledgers name the same person, without giving the name.
@@ -325,8 +326,8 @@ def test_agents_that_share_memory_do_not_count_twice(tmp_path, bank):
 
 def test_going_round_and_round_ends(tmp_path, bank):
     post = Post()
-    desk = agent(tmp_path, "desk", bank, post, steps("desk", *[give()] * 50), most_steps=5)
-    payments = agent(tmp_path, "payments", bank, post, steps("payments", *[give()] * 50), most_steps=5)
+    desk = agent(tmp_path, "desk", bank, post, steps("desk", *[give()] * 50), calls=5)
+    payments = agent(tmp_path, "payments", bank, post, steps("payments", *[give()] * 50), calls=5)
     desk.run("x", caller=ANA, run_id="j")
     settle(desk, payments)
     assert "out of steps" in {j.status for n in (desk, payments) for j in n.jobs()}

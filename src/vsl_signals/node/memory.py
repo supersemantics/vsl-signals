@@ -43,6 +43,11 @@ CREATE TABLE IF NOT EXISTS cases(id TEXT, agent TEXT, state TEXT, asked_by TEXT,
 CREATE TABLE IF NOT EXISTS handovers(id TEXT, side TEXT, agent TEXT, in_case TEXT, other TEXT, answer TEXT, why TEXT,
   letter TEXT, asked_back INTEGER, PRIMARY KEY(id, side));
 CREATE INDEX IF NOT EXISTS handovers_by_agent ON handovers(agent, side, answer);
+CREATE TABLE IF NOT EXISTS ai_calls(id TEXT PRIMARY KEY, agent TEXT, run TEXT, n INTEGER, step INTEGER, model TEXT, name TEXT,
+  status TEXT, why TEXT, tokens_in INTEGER, tokens_out INTEGER, at REAL);
+CREATE INDEX IF NOT EXISTS ai_calls_by_run ON ai_calls(run, n);
+CREATE INDEX IF NOT EXISTS ai_calls_by_time ON ai_calls(at);
+CREATE TABLE IF NOT EXISTS job_details(in_case TEXT PRIMARY KEY, details TEXT);
 CREATE TABLE IF NOT EXISTS agents(name TEXT PRIMARY KEY, identity TEXT, rules TEXT);
 CREATE TABLE IF NOT EXISTS about(name TEXT PRIMARY KEY, value TEXT);
 """

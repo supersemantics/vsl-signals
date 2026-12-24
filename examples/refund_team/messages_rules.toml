@@ -21,3 +21,17 @@ applies_to = "caller.id"
 [people]
 approve = ["Support lead"]
 release = ["Support lead"]
+
+# Which AI model it may use, why, and when. Here a fixed script stands in for one.
+[[model]]
+id = "MESSAGES"
+provider = "my own"
+name = "script"
+reason = "Stands in for a real model, so the example runs without an AI account"
+use_when = "normally"
+retry = {most_tries = 3, only_if = ["too busy", "service down", "timed out"], wait = "2 seconds"}
+
+# The most AI calls it may make. Every try counts, whatever came of it.
+[ai_calls]
+calls_per_job = 20
+calls_per_day = 500

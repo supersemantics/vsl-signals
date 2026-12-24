@@ -2,6 +2,7 @@
 import threading
 
 import pytest
+from helping import approved, with_model
 from shop import ANA, Bank, checked, refund, rules, shop
 from test_crash import child
 from test_happened import Odd
@@ -123,8 +124,8 @@ def test_a_crash_after_approval_is_picked_up(tmp_path):
 def notes(tmp_path, model, **changes):
     done = []
     note = Action("write_note", run=lambda c: done.append(c.args["text"]), args={"text": "text"}, risky=False)
-    node = Node("n", rules=rules(rule=[], **changes), actions=[note], state=tmp_path, durable=False, who_is=str, model=model,
-                most_steps=5)
+    book = with_model(rules(rule=[], **changes), 5)
+    node = Node("n", rules=book, approval=approved(book), actions=[note], state=tmp_path, durable=False, who_is=str, model=model)
     return node, done
 
 
@@ -144,7 +145,7 @@ def test_a_model_that_never_does_it_does_not_finish(tmp_path):
 
 def test_must_do_is_checked_when_the_rules_are_read(tmp_path):
     with pytest.raises(RuleProblem, match="no action called 'fly'"):
-        notes(tmp_path, None, job={"must_do": ["fly"]})
+        notes(tmp_path, scripted(), job={"must_do": ["fly"]})
 
 
 def test_a_job_survives_its_model_being_down(tmp_path, bank):
@@ -155,10 +156,12 @@ def test_a_job_survives_its_model_being_down(tmp_path, bank):
             raise ConnectionError("no answer")
         return scripted(("A1", 5))(messages, tools)
     node = shop(tmp_path, bank, look=bank.look, model=model)
-    with pytest.raises(ConnectionError):
-        node.run("x", caller=ANA, run_id="j")
+    run = node.run("x", caller=ANA, run_id="j")
+    assert run.status == "stopped" and "service down" in run.why
     up.append(1)
     node.resume()
+    assert node.jobs()[0].status == "stopped"            # its three tries are used up, so a person decides
+    node.try_again("j")
     assert node.jobs()[0].status == "finished" and len(bank.books()) == 1
 
 

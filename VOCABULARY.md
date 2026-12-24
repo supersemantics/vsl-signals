@@ -22,7 +22,7 @@ These words apply in every layer. More: [docs/node.md](docs/node.md)
 | **Pre-Node** | Something that must be satisfied before a step may happen | A rule with `otherwise = "ask a person"`. It must hold, or a named person must allow it, before the action runs |
 | **Invariant** | A Constraint that can't be bypassed | A rule that refuses, and a rule about the result, such as `happened.amount == request.amount`. No approval gets past it |
 | **Fallback** | What happens when a Pre-Node isn't satisfied | `otherwise = "ask a person"`. An Invariant has no Fallback: it refuses |
-| **Specification** | The rules as a versioned file a machine can read | The rules file. Its fingerprint goes in the ledger whenever it changes |
+| **Specification** | The rules as a versioned file a machine can read | The rules file. Its fingerprint goes in the ledger whenever it changes, and so does a person's approval of it |
 
 ### What a request becomes
 
@@ -41,7 +41,7 @@ These words apply in every layer. More: [docs/node.md](docs/node.md)
 | VSL name | What it means | In Signals |
 |---|---|---|
 | **Governance Authority** | The named role that may approve exceptions and lift a Terminal State | `[people]` |
-| **Human-Authorised Transition** | A step that only a named person can allow, on record | `approve`, `decline`, `settle` and `release` |
+| **Human-Authorised Transition** | A step that only a named person can allow, on record | `approve`, `decline`, `settle` and `release`, and approving the rules with `signals-approve` |
 | **Re-Enablement** | Starting again after a Terminal State, with the root cause and a proposed rule change | `release`, in part. See the end of this page |
 
 ### Identity and records
@@ -102,7 +102,7 @@ More: [docs/cluster.md](docs/cluster.md)
 
 - **Refusing once** does not start a Terminal State. In VSL, breaking an Invariant does. In Signals the business sets how many refusals start a hold.
 - **Re-Enablement:** `release` needs a named person and a reason. It doesn't ask for a root cause or a rule change, and it writes a Human-Authorised Transition, not a Re-Enablement entry.
-- **Proofing and Binding**, VSL's checks before a new Specification is used, are not here. `signals-check` finds mistakes in a rules file, but nobody has to approve a new one.
+- **Proofing and Binding**, VSL's checks before a new Specification is used, are not here. `signals-check` finds mistakes in a rules file. A person must approve the rules of an agent that uses an AI model, but not of one that doesn't, and the approval doesn't prove who gave it.
 - **Gamma**, VSL's measure of whether governance is strong enough, is not calculated here. VSL-Core's `PreNode` expects a score, so Signals gives it a fixed yes or no and doesn't record it as Gamma. That is the work of X-VERBA, the assurance layer.
 - **Cluster Key:** each agent has its own Identity Key, and the ledger records which Cluster it is inside by name. The Cluster has no key of its own.
 - **VSL-Core's `Cluster` objects** (`Cluster`, `ClusterPreNode`, `ClusterInadmissibleState`) describe a Cluster. Signals doesn't create them. It checks the Cluster's rules with VSL-Core's `PreNode` and `Invariant`, as a Node does.

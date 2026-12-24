@@ -1,7 +1,11 @@
 """The smallest whole agent. Copy this folder to start your own. Coding agents: read AGENTS.md first.
 
     signals-check examples/start_here/rules.toml examples/start_here/agent.py
+    signals-approve examples/start_here/rules.toml examples/start_here/agent.py
     python examples/start_here/agent.py
+
+The rules here come with a pretend approval. Change them, and a person must
+approve them before the agent starts again.
 """
 import tempfile
 from pathlib import Path
@@ -52,20 +56,20 @@ def who_is(proof):
     return {"manager-token": "Shop manager"}.get(proof)
 
 
-def build(state, model=None):
-    return Node("discount-agent", rules=RULES, actions=ACTIONS, state=state, who_is=who_is, model=model)
-
-
 def pretend_model(messages, tools):
-    """A fixed script. For a real one, see vsl_signals.models."""
+    """A fixed script. For a real one, change [[model]] in rules.toml and leave out model= below."""
     if len(messages) == 1:
         return Ask("give_discount", {"percent": 50})
     return Say(f"It is {messages[-1].get('status')}: {messages[-1].get('reason') or 'here is your code'}")
 
 
+def build(state, model=pretend_model):
+    return Node("discount-agent", rules=RULES, actions=ACTIONS, state=state, who_is=who_is, model=model)
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as state:
-        node = build(state, pretend_model)
+        node = build(state)
         node.resume()
         run = node.run("Could I have half off?", caller={"id": "ana"})
         print(run.status, "-", run.answer)

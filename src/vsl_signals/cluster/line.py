@@ -140,6 +140,7 @@ class Connection:
         self._ahead = 0.0
         hello = self.again(lambda line: line.hello)
         self.name, self.rules, self.rules_seen = hello["name"], hello["rules"], hello["fingerprint"]
+        self.approval = hello.get("approval", "")
 
     def _heard(self, reply: Mapping[str, Any]) -> None:
         if "now" in reply:

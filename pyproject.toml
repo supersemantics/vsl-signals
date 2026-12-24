@@ -18,6 +18,7 @@ classifiers = [
 
 [project.scripts]
 signals-check = "vsl_signals.node.check:main"
+signals-approve = "vsl_signals.node.approval:main"
 signals-hub = "vsl_signals.cluster.hub:main"
 
 [project.optional-dependencies]
@@ -32,3 +33,4 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]

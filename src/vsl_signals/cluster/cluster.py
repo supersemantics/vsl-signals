@@ -24,7 +24,7 @@ from vsl_signals.field import Agent, Field
 from vsl_signals.node import FileLedger, FolderPost, Node, Outcome, Run, RuleProblem
 from vsl_signals.node.memory import Memory, unpack
 
-from .book import read_book
+from .book import approval_beside, read_book
 from .line import Connection, HubLedger, HubMemory, HubPost
 
 
@@ -37,7 +37,7 @@ class Cluster:
 
     def __init__(self, name: str, *, rules: str | Path, state: str | Path, who_is: Callable[[Any], str | None],
                  ledger: Any = None, clock: Callable[[], float] = time.time, durable: bool = True):
-        book = read_book(name, Path(rules).read_text(encoding="utf-8"))
+        book = read_book(name, Path(rules).read_text(encoding="utf-8"), approval_beside(rules))
         folder = Path(state)
         folder.mkdir(parents=True, exist_ok=True)
         self._set_up(name, book, Memory(folder, durable),
@@ -50,7 +50,7 @@ class Cluster:
         """Join a Cluster through its hub. `ca` is the hub's certificate, needed from another machine."""
         hub = Connection(address, key, ca, patience)
         self = cls.__new__(cls)
-        self._set_up(hub.name, read_book(hub.name, hub.rules), HubMemory(hub), HubLedger(hub), HubPost(hub), who_is, hub.clock)
+        self._set_up(hub.name, read_book(hub.name, hub.rules, hub.approval), HubMemory(hub), HubLedger(hub), HubPost(hub), who_is, hub.clock)
         return self
 
     def _set_up(self, name, book, memory, ledger, post, who_is, clock) -> None:
@@ -58,15 +58,16 @@ class Cluster:
         self._memory, self._ledger, self._post, self._who_is, self._clock = memory, ledger, post, who_is, clock
         self.fields: dict[str, Field] = {}          # the ones running here
 
-    def add(self, field: str, *, rules: str | Path | Mapping[str, Any], agents: Iterable[Agent]) -> Field:
+    def add(self, field: str, *, rules: str | Path | Mapping[str, Any], agents: Iterable[Agent],
+            approval: Any = None) -> Field:
         """Start a Field, or part of one, here. It can join at any time, and carries on with its open cases."""
-        agents = [Agent(a.name, a.rules, tuple(a.actions), a.model, a.most_steps) for a in agents]
+        agents = [Agent(a.name, a.rules, tuple(a.actions), a.model, a.approval) for a in agents]
         problems = self.book.why_not(field, agents)
         if field in self.fields:
             problems.append(f"{field} is already running here")
         if problems:
             raise RuleProblem(dict.fromkeys(problems))
-        self.fields[field] = Field(field, rules=rules, agents=agents, state=self._memory, ledger=self._ledger, post=self._post,
+        self.fields[field] = Field(field, rules=rules, agents=agents, state=self._memory, ledger=self._ledger, post=self._post, approval=approval,
                                    who_is=self._who_is, clock=self._clock, inside=[self.rules])
         return self.fields[field]
 

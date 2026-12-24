@@ -23,7 +23,7 @@ from typing import Any
 
 from .actions import Action
 from .node import Node
-from .rules import NUMBERS, Rule, RuleProblem, load_rules
+from .rules import NUMBERS, Model, Rule, RuleProblem, Rulebook, load_rules
 
 ANSWERS = {"done": "allowed", "refused": "refused", "waiting": "ask a person", "held": "on hold"}
 EXAMPLE_KEYS = {"say", "action", "request", "fact", "caller", "expect", "earlier"}
@@ -51,13 +51,21 @@ def check(rules: str | Path | Mapping[str, Any], actions: Iterable[Action]) -> R
             data.pop("not_answered")            # so everything else can still be checked
             open_questions = [f"The business has not answered: {q}" for q in asked]
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-            Node("check", rules=data, actions=actions, state=folder, who_is=lambda proof: None, durable=False)
+            Node("check", rules=_without_ai(data), actions=actions, state=folder, who_is=lambda proof: None, durable=False)
         book = load_rules(data, actions)
+        approved = load_rules(rules, actions).approval if not open_questions else None
     except RuleProblem as error:
         return Report((*open_questions, *error.problems), (), (), ())
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         return Report((f"The file could not be read: {error}",), (), (), ())
     confirm = list(book.warnings)
+    if book.models and approved is None:
+        confirm.append("A person must approve these rules before the agent can start: signals-approve")
+    if book.ai and book.ai.tokens_per_day is None and book.ai.calls_per_day is None:
+        confirm.append("[ai_calls] caps each job, but not the day. With no cap on the day, many jobs could cost a lot")
+    confirm += [f"{m.id}: is this a good enough reason to use {m.name}? \"{m.reason}\"" for m in book.models]
+    confirm += [f"{m.id}: the conversation, including customers' details, is sent to {m.url or 'your own function' * (m.provider == 'my own') or m.provider}. May it be?"
+                for m in book.models if m.provider != "local"]
     for a in actions:
         if not a.risky:
             confirm.append(f"{a.name} is marked as changing nothing. Is that true?")
@@ -84,7 +92,26 @@ def check(rules: str | Path | Mapping[str, Any], actions: Iterable[Action]) -> R
         confirm.append("There are no [[example]]s, so nobody has shown that the rules do what the business meant")
     else:
         confirm += [f"No example breaks {r.id} ({r.say})" for r in book.rules if not r.afterwards and r.id not in said_no]
-    return Report(tuple(problems), tuple(dict.fromkeys(confirm)), tuple(_words(r) for r in book.rules), tuple(worked))
+    return Report(tuple(problems), tuple(dict.fromkeys(confirm)), (*(_words(r) for r in book.rules), *_ai_words(book)), tuple(worked))
+
+
+def _without_ai(data: Mapping[str, Any]) -> dict[str, Any]:
+    """The rules for actions alone, so they can be tried without a model or an approval."""
+    return {k: v for k, v in data.items() if k not in ("model", "ai_calls")}
+
+
+def _ai_words(book: Rulebook) -> list[str]:
+    def tries(m: Model) -> str:
+        if m.most_tries == 1:
+            return "a failed call is never tried again"
+        return f"at most {m.most_tries} tries, only if {' or '.join(m.only_if)}, waiting {_time(m.wait)} and then twice as long each time"
+    out = [f"{m.id} {m.provider}, {m.name}: {m.reason}\n      = used {'when ' if m.use_when != 'normally' else ''}{m.use_when}; {tries(m)}"
+           for m in book.models]
+    if book.ai:
+        caps = [f"{n} {what}" for n, what in ((book.ai.calls_per_job, "in a job"), (book.ai.calls_per_day, "in a day")) if n]
+        out.append("AI calls, all models and every try together\n      = at most " + ", ".join(caps) +
+                   (f", and {book.ai.tokens_per_day} tokens in a day" if book.ai.tokens_per_day else ""))
+    return out
 
 
 def _no_lowest(rules: Iterable[Rule], actions: list[Action]) -> list[str]:
@@ -126,7 +153,7 @@ def _try(data: Mapping[str, Any], actions: list[Action], example: Any) -> tuple[
     now: dict[str, Any] = {}
     pretend = [replace(a, run=lambda call: None, happened=None, hands_over_to=None, facts=lambda args, caller: dict(now["fact"]))
                for a in actions]
-    only_rules = {k: v for k, v in data.items() if k not in ("example", "job", "handover")}
+    only_rules = {k: v for k, v in data.items() if k not in ("example", "job", "handover", "model", "ai_calls")}
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         node = Node("check", rules=only_rules, actions=pretend, state=folder, who_is=lambda proof: None, durable=False)
         for n, step in enumerate(steps, 1):
@@ -191,18 +218,22 @@ def main(args: list[str] | None = None) -> int:
     except Exception as error:                  # their code, so anything can come out of it
         print(f"NOT READY\n  {type(error).__name__}: {error}")
         return 1
-    for title, lines in (("What the rules say. The business should read this", report.meaning),
-                         ("Examples that came out as the business said", report.examples),
-                         ("For a person to confirm", report.confirm), ("NOT READY. Put these right", report.problems)):
-        if lines:
-            print(f"{title}:")
-            for line in lines:
-                print(f"  - {line}")
-            print()
+    show(report, print)
     if report.ready:
         print("READY. Nothing was run: the actions themselves still need a test")
     print("Only the business answers a question or changes a rule or an example. If you are a coding agent, see AGENTS.md")
     return 0 if report.ready else 1
+
+
+def show(report: Report, say) -> None:
+    for title, lines in (("What the rules say. The business should read this", report.meaning),
+                         ("Examples that came out as the business said", report.examples),
+                         ("For a person to confirm", report.confirm), ("NOT READY. Put these right", report.problems)):
+        if lines:
+            say(f"{title}:")
+            for line in lines:
+                say(f"  - {line}")
+            say("")
 
 
 if __name__ == "__main__":

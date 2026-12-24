@@ -3,8 +3,8 @@
 Node is one agent. Field is a team of Nodes. Cluster is many Fields.
 """
 from .node import (
-    Action, Ask, Call, CannotStart, DidNotHappen, FileLedger, FolderPost, Node, NotAllowed, Outcome,
-    RuleProblem, Rulebook, Run, Say, check_ledger, hand_over_to, load_rules, seal)
+    Action, Ask, Call, CannotStart, DidNotHappen, FileLedger, FolderPost, ModelFailed, Node, NotAllowed, Outcome,
+    Reply, RuleProblem, Rulebook, Run, Say, check_ledger, hand_over_to, load_rules, seal)
 from .field import (
     Agent, Field)
 from .cluster import (
@@ -12,6 +12,6 @@ from .cluster import (
 
 __version__ = "0.9.0"
 __all__ = ["Action", "Agent", "Ask", "Call", "CannotStart", "Cluster", "DidNotHappen", "Field", "FileLedger",
-           "FolderPost", "Hub", "HubGone", "Node", "NotAllowed", "Outcome", "RuleProblem", "Rulebook",
+           "FolderPost", "Hub", "HubGone", "ModelFailed", "Node", "NotAllowed", "Outcome", "Reply", "RuleProblem", "Rulebook",
            "RulesChanged", "Run", "Say", "check_ledger", "hand_over_to", "load_rules", "seal",
            "__version__"]

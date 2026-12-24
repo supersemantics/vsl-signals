@@ -1,0 +1,16 @@
+# An example. Nobody real approved this. Approve your own rules with signals-approve.
+# Made by signals-approve. The agent does not start if rules_hash is not that of the rules.
+rules_hash = "sha256:c7f504398264f8695f5c6400d3d549bdc985f4fd9433aaf0d70a216894a736f1"
+# The rules as they were last approved, to show what has changed.
+last_approved = "# The service desk talks to the customer. It cannot pay anything.\nbusiness = \"Online shop\"\n\n[[rule]]\nid = \"ORD-01\"\naction = \"look_up_order\"\nsay = \"Only show a customer their own orders\"\nrequire = \"fact.customer == caller.id\"\n\n[[rule]]\nid = \"MOVE-01\"\naction = \"hand_over_to_payments\"\nsay = \"Only pass on the customer's own order\"\nrequire = \"fact.customer == caller.id\"\n\n[[rule]]\nid = \"MOVE-02\"\naction = \"hand_over_to_messages\"\nsay = \"A case moves on at most 3 times a day for each customer\"\nadd_up = \"times\"\nfor_each = \"caller.id\"\nwithin = \"1 day\"\nnever_more_than = 3\n\n[hold]\nafter_refusals = 5\nwithin = \"1 day\"\napplies_to = \"caller.id\"\n\n[people]\nrelease = [\"Support lead\"]\napprove = [\"Support lead\"]\n\n# Which AI model it may use, why, and when. Here a fixed script stands in for one.\n[[model]]\nid = \"DESK\"\nprovider = \"my own\"\nname = \"script\"\nreason = \"Stands in for a real model, so the example runs without an AI account\"\nuse_when = \"normally\"\nretry = {most_tries = 3, only_if = [\"too busy\", \"service down\", \"timed out\"], wait = \"2 seconds\"}\n\n# The most AI calls it may make. Every try counts, whatever came of it.\n[ai_calls]\ncalls_per_job = 20\ncalls_per_day = 500\n"
+
+[written_by]
+person = "Example Person (made up)"
+assistant = "Claude Code, Claude Opus 5.6"
+at = "2026-12-25T12:00:00+00:00"
+
+[approved_by]
+kind = "person"
+person = "Example Person (made up)"
+role = "Example only"
+at = "2026-12-25T12:00:00+00:00"

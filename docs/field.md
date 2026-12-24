@@ -62,9 +62,9 @@ Rules are written as in a Node. Then:
 from vsl_signals import Agent, Field
 
 field = Field("refund team", rules="field_rules.toml", state="state", who_is=who_is, agents=[
-    Agent("desk", "desk_rules.toml", [...], model),
-    Agent("payments", "payments_rules.toml", [...], model),
-    Agent("messages", "messages_rules.toml", [...], model)])
+    Agent("desk", "desk_rules.toml", [...]),
+    Agent("payments", "payments_rules.toml", [...]),
+    Agent("messages", "messages_rules.toml", [...])])
 
 field.run("Refund A1 $80", caller={"id": "ana"}, case="case-1")
 field.case("case-1")        # who has it, how it stands, what was done
@@ -72,6 +72,16 @@ field.waiting()             # everything that needs a person
 field.carry_on()            # call it after a person decides, and now and then
 field.hold("Something is odd", by="monitoring")     # stop every agent
 ```
+
+Agents that use an AI model declare it in their own rules files. The Field can add one cap for all of them, and say which models they may use:
+
+```toml
+[ai_calls]
+calls_per_day = 5000
+allowed_models = ["<model name>"]
+```
+
+A person must approve the Field's file as well as each agent's: `signals-approve field_rules.toml`. More: [AI models](models.md).
 
 Mistakes in any of the files, including two agents that disagree about a handover, are all listed before anything starts.
 

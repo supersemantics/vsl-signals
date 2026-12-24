@@ -54,8 +54,10 @@ def test_a_failure_the_rule_names_is_tried_again_and_the_wait_doubles(tmp_path, 
 
 def test_nothing_is_tried_more_often_than_the_rule_says(tmp_path, waits):
     model = says(DOWN)
-    run = build(tmp_path, [ONE], model).run("x", caller=ANA)
+    node = build(tmp_path, [ONE], model)
+    run = node.run("x", caller=ANA)
     assert (run.status, model.calls, len(waits)) == ("stopped", 3, 2) and "no other model" in run.why
+    assert len(node.ai_calls()) == 3                            # what stopped the job is not a call
 
 
 @pytest.mark.parametrize("failure", [ModelFailed("too busy"), ModelFailed("not allowed"), ModelFailed("bad request"),
@@ -137,7 +139,7 @@ def test_a_person_can_try_a_stopped_job_again_but_not_past_its_cap(tmp_path):
     node.run("x", caller=ANA, run_id="j")
     node.carry_on(), node.resume()
     assert node.jobs()[0].status == "stopped"
-    assert node.try_again("j").status == "out of steps" and len([c for c in node.ai_calls("j") if c["model"] and c["status"] != "over the cap"]) == 5
+    assert node.try_again("j").status == "out of steps" and len(node.ai_calls("j")) == 5
     with pytest.raises(ValueError):
         node.try_again("j")
 

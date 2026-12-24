@@ -713,8 +713,8 @@ class Node:
         """Every AI call this agent made, or those of one job: which model, what became of it, and the tokens used."""
         return [{"id": r["id"], "job": r["run"], "model": r["model"], "name": r["name"], "status": r["status"], "why": r["why"],
                  "tokens_in": r["tokens_in"], "tokens_out": r["tokens_out"], "at": r["at"]}
-                for r in self._memory.rows("SELECT * FROM ai_calls WHERE agent=? AND status<>'try again' ORDER BY rowid", self.name)
-                if run_id in (None, r["run"])]
+                for r in self._memory.rows("SELECT * FROM ai_calls WHERE agent=? ORDER BY rowid", self.name)
+                if r["status"] in ai.CALLED and run_id in (None, r["run"])]
 
     def jobs(self, *statuses: str) -> list[Run]:
         """Every job of this agent, or only those with the given statuses."""

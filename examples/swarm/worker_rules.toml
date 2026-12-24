@@ -1,0 +1,28 @@
+business = "Online shop"
+
+[[rule]]
+id = "REF-01"
+action = "refund"
+say = "A refund is at most $50"
+require = "request.amount <= 50"
+
+[[rule]]
+id = "REF-02"
+action = "refund"
+say = "A refund is at least $1"
+require = "request.amount >= 1"
+
+[[rule]]
+id = "REF-03"
+action = "refund"
+say = "The amount paid is the amount that was allowed"
+require = "happened.amount == request.amount"
+
+[hold]
+after_refusals = 5
+within = "1 day"
+applies_to = "caller.id"
+
+[people]
+approve = ["Shift lead"]
+release = ["Shift lead"]

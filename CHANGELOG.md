@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.10.0 (not yet released): signed approvals, ready for quantum computers
+## 0.10.0 (2026-12-25): signed approvals, ready for quantum computers
 
 **An approval can now be signed by the person who gives it, so nobody can approve rules by editing a file.** It is optional. If you don't set `SIGNALS_APPROVERS`, approving works as before.
 

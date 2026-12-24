@@ -16,7 +16,7 @@ One package, three layers:
 
 A Cluster wraps Fields, and a Field wraps Nodes. Each layer adds rules to the ones inside it. **Nothing inside can loosen them.** Start with a Node, and add a layer when you need it.
 
-Version 0.8.0 is an early release for trying out, not for production. It needs Python 3.11 or newer.
+Version 0.9.0 is an early release for trying out, not for production. It needs Python 3.11 or newer.
 
 ## Install
 
@@ -27,6 +27,22 @@ pip install vsl-signals
 ```python
 from vsl_signals import Node, Field, Cluster
 ```
+
+## Connect your AI model
+
+Signals runs the model you choose. It includes no model of its own, and calls an AI company only if you connect one:
+
+```python
+from vsl_signals.models import chat, claude_code
+
+model = chat("<model name>")                              # OpenAI. Reads OPENAI_API_KEY
+model = chat("llama3", "http://localhost:11434/v1")       # a model on your own machine
+model = claude_code("claude-haiku-5-5")                   # uses Claude Code's own sign-in
+
+node = Node(..., model=model)
+```
+
+`node.run()` asks the model for its next step, checks it against the rules, does it if they allow it, and tells the model what happened, until the job is done. If your agent already calls a model, for example in LangGraph, leave `model` out and send each action through `node.ask()`.
 
 ## Try it
 

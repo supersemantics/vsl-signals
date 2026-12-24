@@ -15,13 +15,11 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from vsl_signals.models import chat, claude_code
+from vsl_signals.node import Action, Ask, Node
+from vsl_signals.node.actions import Call
+
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent))
-from models import chat, claude_code  # noqa: E402
-
-from vsl_signals.node import Action, Ask, Node  # noqa: E402
-from vsl_signals.node.actions import Call  # noqa: E402
-
 RULES = HERE.parent / "refund" / "shop_rules.toml"
 POLICY = """You handle refunds for an online shop. The signed-in customer is "ana". The shop's rules:
 - Only refund the customer who bought it.
@@ -154,8 +152,8 @@ def connect(about, how, check=True):
     if kind not in kinds or not name:
         print(how)
         return None, None
-    model = kinds[kind](name, about=about)
     try:
+        model = kinds[kind](name, about=about)
         if check:
             model([{"from": "goal", "text": "Say hello."}], [])     # find a sign-in problem before starting
     except Exception as error:

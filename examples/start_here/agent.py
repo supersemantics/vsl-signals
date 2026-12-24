@@ -57,7 +57,7 @@ def build(state, model=None):
 
 
 def pretend_model(messages, tools):
-    """A fixed script. For a real model, see examples/models.py."""
+    """A fixed script. For a real one, see vsl_signals.models."""
     if len(messages) == 1:
         return Ask("give_discount", {"percent": 50})
     return Say(f"It is {messages[-1].get('status')}: {messages[-1].get('reason') or 'here is your code'}")

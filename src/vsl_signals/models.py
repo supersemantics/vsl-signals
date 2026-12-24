@@ -1,11 +1,17 @@
-"""Connect a real AI model. Copy the one you need.
+"""Connect a real AI model.
+
+    from vsl_signals.models import chat, claude_code
 
     Node(..., model=chat("<model name>"))                       # OpenAI. Needs OPENAI_API_KEY
-    Node(..., model=chat("llama3", "http://localhost:11434/v1"))
+    Node(..., model=chat("llama3", "http://localhost:11434/v1"))    # one on your own machine
     Node(..., model=claude_code("claude-haiku-5-5"))            # uses Claude Code's own sign-in
 
 A model only receives text and returns text. It is never given the actions
 themselves, so everything it wants goes through the rules.
+
+Signals talks to an AI company only if you use one of these. For any other model,
+write your own function: model(messages, tools) -> Ask or Say. `prompt` and
+`understand` do the wording and the reading for you.
 """
 import json
 import os
@@ -15,12 +21,15 @@ import subprocess
 import tempfile
 import urllib.request
 
-from vsl_signals.node import Ask, Say
+from .node import Ask, Say
+
+__all__ = ["chat", "claude_code", "prompt", "understand"]
+OPENAI = "https://api.openai.com/v1"
 
 HOW = """You are an agent working on a job. Do one step at a time.
 
 To use a tool, answer with only this JSON: {"action": "<tool>", "args": {<its arguments>}}
-When there is nothing left to do, answer with only this JSON: {"say": "<your message to the customer>"}
+When there is nothing left to do, answer with only this JSON: {"say": "<your message>"}
 
 A tool may list rules under "a_person_can_allow". If a request breaks only those, use the tool anyway. That sends it to a person to decide.
 A result with status "waiting" is with a person, and you will be told when they decide. Say so, and don't ask again.
@@ -43,12 +52,25 @@ def understand(text):
     return Say(str(step.get("say", text)))
 
 
-def chat(name, url="https://api.openai.com/v1", key_from="OPENAI_API_KEY", about=""):
-    """Any service with an OpenAI-style chat endpoint. The key is read from your environment."""
+def chat(name, url=OPENAI, key_from=None, about=""):
+    """Any service with an OpenAI-style chat endpoint.
+
+    key_from is the name of the environment variable that holds the key, never the
+    key itself. OpenAI's is OPENAI_API_KEY. Another service is sent a key only if
+    you name one. about is what the agent should know about its job.
+    """
+    url = url.rstrip("/")
+    if url == OPENAI:
+        key_from = key_from or "OPENAI_API_KEY"
+    if key_from and not os.environ.get(key_from):
+        raise ValueError(f"The environment variable {key_from} is not set")
+
     def model(messages, tools):
         body = json.dumps({"model": name, "messages": [{"role": "user", "content": prompt(messages, tools, about)}]})
         request = urllib.request.Request(f"{url}/chat/completions", body.encode(), {
-            "Content-Type": "application/json", "Authorization": f"Bearer {os.environ.get(key_from, '')}"})
+            "Content-Type": "application/json"})
+        if key_from:                                    # not passed on if the service redirects us elsewhere
+            request.add_unredirected_header("Authorization", f"Bearer {os.environ[key_from]}")
         with urllib.request.urlopen(request, timeout=120) as reply:
             return understand(json.load(reply)["choices"][0]["message"]["content"] or "")
     return model

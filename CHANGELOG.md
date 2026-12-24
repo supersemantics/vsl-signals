@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 (not yet released): connect a model in one line
+
+- **New: `vsl_signals.models`.** `chat` connects any service with an OpenAI-style chat endpoint, including a model on your own machine. `claude_code` uses Claude Code's own sign-in. Before, you had to copy them from the examples folder. They need nothing extra installed.
+- The model still only asks. It is never given the actions, the rules or the limits.
+- **Changed from the copied file:** `chat` says at the start if the key is missing. Another service is sent a key only if you name one with `key_from`; before, it was sent your OpenAI key. A key isn't passed on if the service redirects elsewhere.
+- **Moved:** `examples/models.py` is gone. Change `from models import chat` to `from vsl_signals.models import chat`. A copy you already made keeps working.
+
 ## 0.8.0 (2026-12-24): an approval covers only what the person was shown
 
 - **Fixed: an approval could get past a rule that refuses.** If a fact was missing, the request went to a person. If the fact then turned up and broke the rule, the approval still let it through. Now the rule refuses.

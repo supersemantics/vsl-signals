@@ -68,7 +68,7 @@ The VSL name for each part (Pre-Node, Invariant, Terminal State and so on) is in
 
 ## Running it
 
-`node.resume()` once at the start, `node.run(goal, caller=...)` for each job, and `node.carry_on()` after a person decides and on a timer. For a real model, copy [`examples/models.py`](examples/models.py). Everything else is in [docs/node.md](docs/node.md).
+`node.resume()` once at the start, `node.run(goal, caller=...)` for each job, and `node.carry_on()` after a person decides and on a timer. For a real model, use `chat` or `claude_code` from [`vsl_signals.models`](src/vsl_signals/models.py). Everything else is in [docs/node.md](docs/node.md).
 
 ## More than one agent
 

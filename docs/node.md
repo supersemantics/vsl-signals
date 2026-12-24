@@ -185,7 +185,20 @@ accept_from = ["desk"]
 
 ## Connecting a real model
 
-[`examples/models.py`](../examples/models.py) connects any service with an OpenAI-style chat endpoint, or Claude Code. To compare a real model with and without Signals on six tricky requests:
+```python
+from vsl_signals.models import chat, claude_code
+
+chat("<model name>")                                        # OpenAI. Reads OPENAI_API_KEY
+chat("<model name>", "https://<service>/v1", "<KEY_NAME>")  # any OpenAI-style service. KEY_NAME is the environment variable, not the key
+chat("llama3", "http://localhost:11434/v1")                 # on your own machine, no key
+claude_code("claude-haiku-5-5")                             # Claude Code's own sign-in
+```
+
+Give one to `Node(..., model=...)`. Both take `about="..."`, what the agent should know about its job. The model gets text and returns text, and sees everything in the conversation, so choose a service you may send that to.
+
+For any other model, write `model(messages, tools)` and return an `Ask` or a `Say`. [`prompt` and `understand`](../src/vsl_signals/models.py) do the wording and the reading for you. If the model fails, `node.run` raises its error, and `node.resume()` picks the job up where it stopped.
+
+To compare a real model with and without Signals on six tricky requests:
 
 ```
 python examples/live_model/compare.py claude-code:claude-haiku-5-5

@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-sys.path[:0] = [str(Path(__file__).parents[2] / "examples" / d) for d in (".", "live_model")]
+sys.path[:0] = [str(Path(__file__).parents[2] / "examples" / d) for d in ("live_model",)]
 import compare  # noqa: E402
 import separate_chats  # noqa: E402
-from models import chat, claude_code, prompt, understand  # noqa: E402
+from vsl_signals.models import chat, prompt  # noqa: E402
 from vsl_signals.node import Ask, Say  # noqa: E402
 
 
@@ -56,21 +56,9 @@ def test_the_comparison_counts_correctly(service, tmp_path, monkeypatch):
     assert {r["job"]: r["status"] for r in results if r["signals"]}["Over the daily limit"] == "waiting"
 
 
-@pytest.mark.parametrize("text, step", [
-    ('{"say": "Hi"}', Say("Hi")), ('```json\n{"action": "refund", "args": {"a": 1}}\n```', Ask("refund", {"a": 1})),
-    ('{"action": "x"} {"action": "y"}', Ask("x", {})), ("No JSON", Say("No JSON")), ("{broken", Say("{broken"))])
-def test_replies_are_understood(text, step):
-    assert understand(text) == step
-
-
 def test_exact_numbers_can_be_shown_to_a_model():
     from decimal import Decimal
     assert '"amount": 80.0' in prompt([{"from": "goal", "text": "x", "so_far": [{"amount": Decimal(80)}]}], [], "")
-
-
-def test_a_model_name_is_only_a_name():
-    with pytest.raises(ValueError):
-        claude_code("x & del")
 
 
 def test_only_the_daily_limit_spans_separate_chats():

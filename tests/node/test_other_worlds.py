@@ -1,5 +1,5 @@
 """Nothing in the engine knows about refunds."""
-from vsl_signals_node import Action, Node
+from vsl_signals.node import Action, Node
 
 PEOPLE = {"approve": ["Pilot"], "release": ["Pilot"]}
 BY = {"id": "ops"}

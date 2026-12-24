@@ -3,7 +3,7 @@
 import pytest
 from shop import ANA, BEN, Bank, checked, refund, rules, shop
 from test_crash import child
-from vsl_signals_node import Ask, DidNotHappen, RuleProblem, Say
+from vsl_signals.node import Ask, DidNotHappen, RuleProblem, Say
 
 
 def became(node, call):

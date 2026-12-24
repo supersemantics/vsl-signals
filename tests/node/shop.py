@@ -4,7 +4,7 @@ import os
 import sqlite3
 from pathlib import Path
 
-from vsl_signals_node import Action, Node
+from vsl_signals.node import Action, Node
 
 ORDERS = {"A1": {"customer": "ana", "paid": 80, "days": 5}, "A2": {"customer": "ana", "paid": 450, "days": 5},
           "A3": {"customer": "ana", "paid": 60, "days": 90}, "B1": {"customer": "ben", "paid": 300, "days": 5}}

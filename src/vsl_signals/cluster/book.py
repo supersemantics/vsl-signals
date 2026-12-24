@@ -13,9 +13,9 @@ from decimal import Decimal
 from fnmatch import fnmatchcase
 from typing import Any
 
-from vsl_signals_field import Agent
-from vsl_signals_node import Action, Rulebook, RuleProblem, load_rules
-from vsl_signals_node.rules import KINDS
+from vsl_signals.field import Agent
+from vsl_signals.node import Action, Rulebook, RuleProblem, load_rules
+from vsl_signals.node.rules import KINDS
 
 
 @dataclass(frozen=True)

@@ -10,9 +10,9 @@ import pytest
 from shop import ANA, BEN, Bank, refund, shop
 from vsl_core import ImmuDBConfig, ImmuDBLedgerStore, InMemoryLedgerStore, JsonlLedgerStore
 from vsl_core.ledger import GENESIS_HASH, LedgerEntry, _seal
-from vsl_signals_node import CannotStart, FileLedger, check_ledger
+from vsl_signals.node import CannotStart, FileLedger, check_ledger
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "examples" / "ledgers"))
+sys.path.insert(0, str(Path(__file__).parents[2] / "examples" / "ledgers"))
 from database_ledger import DatabaseLedger  # noqa: E402
 
 
@@ -140,7 +140,7 @@ def test_the_check_finds_bad_ledgers(tmp_path):
             import time
             from contextlib import closing
 
-            from vsl_signals_node import seal
+            from vsl_signals.node import seal
             sealed = seal(entry, self.last_entry())
             time.sleep(0.01)
             with closing(self._open()) as db:
@@ -155,7 +155,7 @@ def test_the_check_finds_bad_ledgers(tmp_path):
 
 
 def test_the_example_ledger_runs():
-    file = Path(__file__).parents[1] / "examples" / "ledgers" / "database_ledger.py"
+    file = Path(__file__).parents[2] / "examples" / "ledgers" / "database_ledger.py"
     done = subprocess.run([sys.executable, str(file)], capture_output=True, text=True, timeout=60)
     assert "ready to use" in done.stdout, done.stderr
 

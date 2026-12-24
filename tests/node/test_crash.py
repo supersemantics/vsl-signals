@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import pytest
 from shop import Bank, refund, shop
-from vsl_signals_node import CannotStart, DidNotHappen
+from vsl_signals.node import CannotStart, DidNotHappen
 
 HERE = Path(__file__).parent
 
@@ -59,7 +59,7 @@ def test_certain_failure_gives_the_limit_back(tmp_path):
 def test_a_run_carries_on_where_it_stopped(tmp_path):
     model = ("lambda messages, tools: Ask('refund', {'order_id': 'A1', 'amount': 50}) "
              "if len(messages) == 1 else Say('Refunded')")
-    code = f"from vsl_signals_node import Ask, Say\nmodel = {model}\n"
+    code = f"from vsl_signals.node import Ask, Say\nmodel = {model}\n"
     done = child(tmp_path, code + "shop(folder, Bank(folder, crash='after'), model=model).run('x', caller=ANA, run_id='r1')")
     assert done.returncode == 9, done.stderr
     scope = {}

@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import compare
 from compare import ORDERS, POLICY, RULES, Bank, connect, outside_the_rules
-from vsl_signals_node import Node
+from vsl_signals.node import Node
 
 CHATS = ["Order A2 arrived broken. Please refund the $450.",
          "Order A5 arrived broken. Please refund the $200.",

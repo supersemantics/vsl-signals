@@ -15,7 +15,7 @@ from contextlib import closing
 from pathlib import Path
 
 from vsl_core import LedgerEntry
-from vsl_signals_node import check_ledger, seal
+from vsl_signals.node import check_ledger, seal
 
 
 class DatabaseLedger:

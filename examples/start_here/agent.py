@@ -6,7 +6,7 @@
 import tempfile
 from pathlib import Path
 
-from vsl_signals_node import Action, Ask, Node, Say
+from vsl_signals.node import Action, Ask, Node, Say
 
 RULES = Path(__file__).parent / "rules.toml"
 

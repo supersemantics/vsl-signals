@@ -20,9 +20,9 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from vsl_signals_field import Agent, Field
-from vsl_signals_node import FileLedger, FolderPost, Node, Outcome, Run, RuleProblem
-from vsl_signals_node.memory import Memory, unpack
+from vsl_signals.field import Agent, Field
+from vsl_signals.node import FileLedger, FolderPost, Node, Outcome, Run, RuleProblem
+from vsl_signals.node.memory import Memory, unpack
 
 from .book import read_book
 from .line import Connection, HubLedger, HubMemory, HubPost

@@ -1,5 +1,5 @@
 from shop import ANA, Bank, shop
-from vsl_signals_node import Ask, Say
+from vsl_signals.node import Ask, Say
 
 
 def test_a_model_cannot_wipe_its_history_to_get_more_steps(tmp_path):

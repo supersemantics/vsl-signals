@@ -2,7 +2,7 @@
 import random
 import pytest
 from shop import ANA, BEN, ORDERS, Bank, rules, shop
-from vsl_signals_node import Ask, Say
+from vsl_signals.node import Ask, Say
 
 AMOUNTS = [1, 5, 40, 80, 81, 100, 300, 450, 5000, 0, -1, -5000, 0.1, 1e308, float("nan"), float("inf"), "80", True, None, [80]]
 NAMES = ["A1", "a1", " A1 ", "A2", "A3", "B1", "b1", "Z9", "", 7, None, "A1' OR 1=1"]

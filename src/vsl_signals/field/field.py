@@ -14,8 +14,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from vsl_signals_node import Action, FolderPost, Node, Outcome, RuleProblem, Run, load_rules
-from vsl_signals_node.ledger import FileLedger
+from vsl_signals.node import Action, FolderPost, Node, Outcome, RuleProblem, Run, load_rules
+from vsl_signals.node.ledger import FileLedger
 
 OWN_KEYS = {"agents", "outside"}
 

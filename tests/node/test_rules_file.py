@@ -1,7 +1,7 @@
 import pytest
 from pathlib import Path
 from shop import rules, shop
-from vsl_signals_node import Action, RuleProblem, load_rules
+from vsl_signals.node import Action, RuleProblem, load_rules
 
 PAY = Action("refund", run=print, args={"order_id": "text", "amount": "number"}, fact_names=("order_id", "customer", "paid", "days"))
 
@@ -63,7 +63,7 @@ def test_the_right_treatment_for_a_stuck_agent_is_accepted():
 
 @pytest.mark.parametrize("name", ["shop", "bank"])
 def test_the_example_files_load(name):
-    folder = Path(__file__).parents[1] / "examples" / "refund"
+    folder = Path(__file__).parents[2] / "examples" / "refund"
     facts = ("order_id", "customer", "paid", "days_since_purchase")
     pay = Action("refund", run=print, args=PAY.args, fact_names=facts,
                  happened=print, happened_names=("customer", "amount"))

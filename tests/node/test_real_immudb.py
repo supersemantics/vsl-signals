@@ -11,7 +11,7 @@ from shop import Bank, refund, shop
 from vsl_core import ImmuDBConfig, ImmuDBLedgerStore
 from vsl_core.exceptions import LedgerIntegrityError
 from vsl_core.immudb_store import ImmuDBSyncError
-from vsl_signals_node import check_ledger
+from vsl_signals.node import check_ledger
 
 PORT = os.environ.get("IMMUDB_TEST_PORT")
 pytestmark = pytest.mark.skipif(not PORT, reason="IMMUDB_TEST_PORT is not set")

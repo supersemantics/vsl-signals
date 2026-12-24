@@ -16,9 +16,9 @@ import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from vsl_signals_cluster import Cluster, Hub
-from vsl_signals_field import Agent, Field
-from vsl_signals_node import Action
+from vsl_signals.cluster import Cluster, Hub
+from vsl_signals.field import Agent, Field
+from vsl_signals.node import Action
 
 HERE = Path(__file__).parent
 PROGRAMS, EACH, AMOUNT = 4, 25, 30

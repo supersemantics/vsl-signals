@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-sys.path[:0] = [str(Path(__file__).parents[1] / "examples" / d) for d in (".", "live_model")]
+sys.path[:0] = [str(Path(__file__).parents[2] / "examples" / d) for d in (".", "live_model")]
 import compare  # noqa: E402
 import separate_chats  # noqa: E402
 from models import chat, claude_code, prompt, understand  # noqa: E402
-from vsl_signals_node import Ask, Say  # noqa: E402
+from vsl_signals.node import Ask, Say  # noqa: E402
 
 
 def gullible(prompt):

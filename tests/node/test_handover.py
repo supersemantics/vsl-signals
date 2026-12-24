@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 from shop import ANA, BEN, FACTS, Bank, checked, look_up, refund, rules, who_is
-from vsl_signals_node import Action, Ask, FolderPost, Node, RuleProblem, Say, hand_over_to
-from vsl_signals_node.ledger import Together
-from vsl_signals_node.memory import Memory
+from vsl_signals.node import Action, Ask, FolderPost, Node, RuleProblem, Say, hand_over_to
+from vsl_signals.node.ledger import Together
+from vsl_signals.node.memory import Memory
 
 TO = {"desk": "payments", "payments": "desk"}
 
@@ -374,7 +374,7 @@ else:
     bank, post = Bank(tmp_path), FolderPost(tmp_path / "post")
     if who == "payments":
         agent(tmp_path, "desk", bank, post, steps("desk", give())).run("x", caller=ANA, run_id="j")
-    done = subprocess.run([sys.executable, "-c", code, str(tmp_path), who, how], cwd=Path(__file__).parents[1],
+    done = subprocess.run([sys.executable, "-c", code, str(tmp_path), who, how], cwd=Path(__file__).parents[2],
                           capture_output=True, text=True, timeout=60)
     assert done.returncode == 9, done.stderr
     nodes = [agent(tmp_path, "desk", bank, post, steps("desk", give())),

@@ -26,9 +26,9 @@ from pathlib import Path
 from typing import Any
 
 from vsl_core.ledger import LedgerEntry
-from vsl_signals_node import FileLedger, FolderPost, RuleProblem
-from vsl_signals_node.ledger import Together
-from vsl_signals_node.memory import Memory, pack, unpack
+from vsl_signals.node import FileLedger, FolderPost, RuleProblem
+from vsl_signals.node.ledger import Together
+from vsl_signals.node.memory import Memory, pack, unpack
 
 from .book import read_book
 from .line import LOCAL, receive, send

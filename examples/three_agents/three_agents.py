@@ -14,7 +14,7 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent / "refund"))
 from refund_agent import FACTS, Bank, order_facts, who_is  # noqa: E402
 
-from vsl_signals_node import Action, Ask, FolderPost, Node, Say, hand_over_to  # noqa: E402
+from vsl_signals.node import Action, Ask, FolderPost, Node, Say, hand_over_to  # noqa: E402
 
 
 def desk_model(order, note):

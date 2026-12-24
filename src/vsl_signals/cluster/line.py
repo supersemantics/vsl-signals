@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from typing import Any
 
 from vsl_core.ledger import LedgerEntry
-from vsl_signals_node.memory import pack, unpack
+from vsl_signals.node.memory import pack, unpack
 
 LONGEST = 64 * 1024 * 1024                          # bytes in one message
 LOCAL = ("127.0.0.1", "::1", "localhost")

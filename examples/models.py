@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 import urllib.request
 
-from vsl_signals_node import Ask, Say
+from vsl_signals.node import Ask, Say
 
 HOW = """You are an agent working on a job. Do one step at a time.
 

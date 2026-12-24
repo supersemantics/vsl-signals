@@ -7,10 +7,10 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from vsl_signals_node import Node, RuleProblem
-from vsl_signals_node.check import actions_in, check, main
+from vsl_signals.node import Node, RuleProblem
+from vsl_signals.node.check import actions_in, check, main
 
-START = Path(__file__).parents[1] / "examples" / "start_here"
+START = Path(__file__).parents[2] / "examples" / "start_here"
 ACTIONS = actions_in(START / "agent.py")
 RULES = tomllib.loads((START / "rules.toml").read_text("utf-8"))
 
@@ -72,7 +72,7 @@ def test_a_person_is_told_what_to_confirm():
 
 
 def test_examples_do_not_change_the_rules_fingerprint():
-    from vsl_signals_node import load_rules
+    from vsl_signals.node import load_rules
     assert load_rules(RULES, ACTIONS).fingerprint == load_rules({**RULES, "example": []}, ACTIONS).fingerprint
 
 
@@ -98,7 +98,7 @@ def test_a_number_with_no_lowest_value_is_pointed_out():
 
 
 def test_the_example_in_the_instructions_works():
-    from vsl_signals_node import Action
+    from vsl_signals.node import Action
     text = (START.parents[1] / "AGENTS.md").read_text("utf-8")
     example = tomllib.loads(text.split("```toml")[1].split("```")[0])
     refund = Action("refund", run=print, args={"amount": "number"}, facts=lambda a, c: {}, fact_names=("customer", "paid"))

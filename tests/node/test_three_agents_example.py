@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def test_the_three_agent_example():
-    file = Path(__file__).parents[1] / "examples" / "three_agents" / "three_agents.py"
+    file = Path(__file__).parents[2] / "examples" / "three_agents" / "three_agents.py"
     done = subprocess.run([sys.executable, str(file)], capture_output=True, text=True, timeout=60)
     said = [line.strip() for line in done.stdout.splitlines() if line.strip()]
     assert [x for x in said if x.startswith("Paid")] == [

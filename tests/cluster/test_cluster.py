@@ -9,12 +9,12 @@ import time
 from pathlib import Path
 
 import pytest
-from vsl_signals_cluster import Cluster, Hub, HubGone, RulesChanged, line
-from vsl_signals_cluster.book import read_book
-from vsl_signals_cluster.hub import main
-from vsl_signals_cluster.line import Connection, HubLedger, HubMemory, Refused
-from vsl_signals_field import Agent
-from vsl_signals_node import Action, Ask, CannotStart, Node, RuleProblem, Say, check_ledger, hand_over_to
+from vsl_signals.cluster import Cluster, Hub, HubGone, RulesChanged, line
+from vsl_signals.cluster.book import read_book
+from vsl_signals.cluster.hub import main
+from vsl_signals.cluster.line import Connection, HubLedger, HubMemory, Refused
+from vsl_signals.field import Agent
+from vsl_signals.node import Action, Ask, CannotStart, Node, RuleProblem, Say, check_ledger, hand_over_to
 
 KEY = "k" * 40
 ANA, BEN = {"id": "ana"}, {"id": "ben"}
@@ -257,7 +257,7 @@ def test_a_handover_out_of_the_cluster_must_be_listed(two):
 def test_nobody_starts_outside_the_cluster_or_in_another_field(tmp_path, rules):
     c = Cluster("team", rules=rules, state=tmp_path / "s", who_is=PEOPLE.get, durable=False)
     side(c, "left", Bank())
-    from vsl_signals_field import Field
+    from vsl_signals.field import Field
     with pytest.raises(CannotStart, match="cluster:team"):
         Field("left", rules=shared("l1"), agents=[Agent("l1", own(), [pay(Bank())])], state=tmp_path / "s", who_is=PEOPLE.get)
     with pytest.raises(CannotStart, match="cluster:team"):
@@ -351,7 +351,7 @@ def test_a_machine_that_dies_part_way_blocks_nobody(hub, monkeypatch):
     held.close()
     with memory.change() as db:
         assert db.execute("SELECT * FROM about WHERE name='half'").fetchone() is None
-    from vsl_signals_cluster import hub as module
+    from vsl_signals.cluster import hub as module
     monkeypatch.setattr(module, "QUIET", 0.3)
     silent = memory._begin()                        # connected, but says nothing more
     start = time.monotonic()
@@ -443,7 +443,7 @@ def test_the_command(tmp_path, rules, capsys, monkeypatch):
 
 
 def test_the_swarm():
-    file = Path(__file__).parents[1] / "examples" / "swarm" / "swarm.py"
+    file = Path(__file__).parents[2] / "examples" / "swarm" / "swarm.py"
     done = subprocess.run([sys.executable, str(file)], capture_output=True, text=True, timeout=110)
     assert "alone: $3,000 paid, 0 waiting" in done.stdout and "Cluster:        $990 paid, 67 waiting" in done.stdout, done.stderr[-2000:]
 
@@ -458,7 +458,7 @@ def test_the_hub_is_killed_in_the_middle_of_busy_work(tmp_path, rules):
         port = s.getsockname()[1]
 
     def start():
-        p = subprocess.Popen([sys.executable, "-m", "vsl_signals_cluster.hub", "run", str(rules), "--name", "team", "--state",
+        p = subprocess.Popen([sys.executable, "-m", "vsl_signals.cluster.hub", "run", str(rules), "--name", "team", "--state",
                               str(tmp_path / "h"), "--port", str(port)], stdout=subprocess.PIPE, text=True,
                              env={**os.environ, "SIGNALS_HUB_KEY": KEY})
         assert "is at" in p.stdout.readline()
@@ -535,7 +535,7 @@ def test_dead_lines_are_not_tried_one_by_one(tmp_path, rules):
 
 def test_the_vocabulary_is_the_same_in_all_three_repos():
     """Edit the Node's copy and copy it to the other two. Needs the three folders side by side."""
-    here = Path(__file__).parents[1]
+    here = Path(__file__).parents[2]
     copies = [here.parent / f"vsl-signals-{r}" / "VOCABULARY.md" for r in ("node", "field", "cluster")]
     if not all(c.exists() for c in copies):
         pytest.skip("the other repos are not beside this one")

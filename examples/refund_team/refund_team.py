@@ -9,8 +9,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from vsl_signals_field import Agent, Field
-from vsl_signals_node import Action, Ask, FolderPost, Node, Say, hand_over_to
+from vsl_signals.field import Agent, Field
+from vsl_signals.node import Action, Ask, FolderPost, Node, Say, hand_over_to
 
 HERE = Path(__file__).parent
 ORDERS = {"A1": {"customer": "ana", "paid": 80}, "B1": {"customer": "ben", "paid": 450}, "C1": {"customer": "cat", "paid": 450},

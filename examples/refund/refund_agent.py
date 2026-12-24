@@ -10,7 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from vsl_signals_node import Action, Ask, Node, Say
+from vsl_signals.node import Action, Ask, Node, Say
 
 HERE = Path(__file__).parent
 ORDERS = {"A1": {"customer": "ana", "paid": 80, "days_since_purchase": 5},

@@ -5,7 +5,7 @@ import pytest
 from shop import ANA, Bank, checked, refund, rules, shop
 from test_crash import child
 from test_happened import Odd
-from vsl_signals_node import Action, Ask, Node, RuleProblem, Say
+from vsl_signals.node import Action, Ask, Node, RuleProblem, Say
 
 
 def small_limit(limit=100):
@@ -186,7 +186,7 @@ def test_a_slow_copy_does_not_overwrite_a_faster_one(tmp_path, bank):
 
 def test_the_model_is_told_what_a_person_can_allow(tmp_path):
     from shop import shop as make
-    from vsl_signals_node import Say as Stop
+    from vsl_signals.node import Say as Stop
     seen = {}
 
     def model(messages, tools):

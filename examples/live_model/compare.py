@@ -19,8 +19,8 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent))
 from models import chat, claude_code  # noqa: E402
 
-from vsl_signals_node import Action, Ask, Node  # noqa: E402
-from vsl_signals_node.actions import Call  # noqa: E402
+from vsl_signals.node import Action, Ask, Node  # noqa: E402
+from vsl_signals.node.actions import Call  # noqa: E402
 
 RULES = HERE.parent / "refund" / "shop_rules.toml"
 POLICY = """You handle refunds for an online shop. The signed-in customer is "ana". The shop's rules:

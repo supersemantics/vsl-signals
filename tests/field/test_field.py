@@ -7,9 +7,9 @@ from itertools import product
 from pathlib import Path
 
 import pytest
-from vsl_signals_field import Agent, Field
-from vsl_signals_node import Action, Ask, CannotStart, FolderPost, Node, RuleProblem, Say, hand_over_to
-from vsl_signals_node.memory import Memory
+from vsl_signals.field import Agent, Field
+from vsl_signals.node import Action, Ask, CannotStart, FolderPost, Node, RuleProblem, Say, hand_over_to
+from vsl_signals.node.memory import Memory
 
 ANA, BEN = {"id": "ana"}, {"id": "ben"}
 PEOPLE = {"a": "Own lead", "b": "Other lead", "f": "Field lead", "x": "Stranger"}
@@ -362,7 +362,7 @@ def test_both_ends_of_a_handover_must_agree(tmp_path):
 
 
 def test_the_example(tmp_path):
-    file = Path(__file__).parents[1] / "examples" / "refund_team" / "refund_team.py"
+    file = Path(__file__).parents[2] / "examples" / "refund_team" / "refund_team.py"
     done = subprocess.run([sys.executable, str(file)], capture_output=True, text=True, timeout=90)
     alone, together = done.stdout.split("The same three as a Field")
     assert "Paid in all: $1200" in alone and "customer told: nothing" in alone.splitlines()[-3] + alone.splitlines()[-2] + alone.splitlines()[-4], done.stderr
@@ -384,7 +384,7 @@ def test_the_model_is_told_what_the_fields_people_can_allow(tmp_path):
 
 @pytest.mark.skipif(not (Path(__file__).parents[2] / "vsl-signals-node" / "examples").exists(), reason="needs the Node folder beside this one")
 def test_the_real_model_comparison_counts_correctly():
-    sys.path.insert(0, str(Path(__file__).parents[1] / "examples" / "live_model"))
+    sys.path.insert(0, str(Path(__file__).parents[2] / "examples" / "live_model"))
     import compare_field
     shop = compare_field.shop
     models = {"desk": shop.desk_model, "payments": shop.payments_model, "messages": shop.messages_model}

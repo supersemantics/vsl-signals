@@ -1,7 +1,7 @@
 """Who the agent is, and who asked."""
 from shop import ANA, BEN, Bank, refund, rules, shop
 from vsl_core import Invariant
-from vsl_signals_node import Ask, Say
+from vsl_signals.node import Ask, Say
 
 
 def test_an_agent_keeps_its_identity_and_each_start_is_a_new_instance(tmp_path):

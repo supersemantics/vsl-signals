@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 (not yet released): AI calls are declared, capped, recorded and approved
+## 0.9.0 (2026-12-25): AI calls are declared, capped, recorded and approved
 
 **An agent with a model does not start until its rules file says which models it may use and why, when each is used, how often to try again, and the most calls it may make. A person must then approve the file.** Before, `node.run()` called whatever function it was given, and the ledger didn't show it.
 

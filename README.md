@@ -16,7 +16,7 @@ One package, three layers:
 
 A Cluster wraps Fields, and a Field wraps Nodes. Each layer adds rules to the ones inside it. **Nothing inside can loosen them.** Start with a Node, and add a layer when you need it.
 
-Version 0.7.0 is an early release for trying out, not for production. It needs Python 3.11 or newer.
+Version 0.8.0 is an early release for trying out, not for production. It needs Python 3.11 or newer.
 
 ## Install
 

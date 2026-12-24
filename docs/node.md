@@ -99,7 +99,7 @@ Signals checks the file before the agent starts and lists every problem in plain
 
 ## In VSL terms
 
-A rule checked before the action is a **Pre-Node**, or an **Invariant** if nobody can bypass it. `otherwise` is its **Fallback**. A hold is a **Terminal State**, `[people]` is the **Governance Authority**, and what they decide is a **Human-Authorised Transition**. A request ends in an **Allowed State**, or as **drift**.
+A rule with `otherwise = "ask a person"` is a **Pre-Node**, and asking is its **Fallback**. A rule that refuses, or that says what a right result is, is an **Invariant**: no approval gets past it. `signals-check` and the ledger show which is which. A hold is a **Terminal State**, `[people]` is the **Governance Authority**, and what they decide is a **Human-Authorised Transition**. A request ends in an **Allowed State**, or as **drift**.
 
 [VOCABULARY.md](../VOCABULARY.md) explains every term for Node, Field and Cluster, and says where Signals doesn't fully match VSL yet.
 
@@ -122,7 +122,7 @@ A rule checked before the action is a **Pre-Node**, or an **Invariant** if nobod
 
 ## Choosing a ledger
 
-Signals follows VSL-Core's flow: each rule is a VSL-Core `Invariant` with its own gate, and each decision goes into a VSL-Core ledger. Where that ledger lives is up to you:
+Signals follows VSL-Core's flow: each rule is a VSL-Core `PreNode` or `Invariant` with its own gate, and each decision goes into a VSL-Core ledger. Where that ledger lives is up to you:
 
 ```python
 Node(...)                                                       # a JSON file in the state folder
@@ -198,7 +198,7 @@ python examples/live_model/separate_chats.py claude-code:claude-haiku-5-5
 - **Sets the amount aside before acting,** so two agents cannot both spend the last of a limit.
 - **Remembers through crashes.** Limits and holds survive restarts, new sessions and new copies of the agent that share its `state` folder.
 - **Holds until a named person releases it.** Time, a restart or the agent cannot.
-- **Asks a person when a fact is missing.** They cannot wave it through while it is still missing.
+- **Asks a person when a fact is missing.** They cannot wave it through while it is still missing. If it turns up and breaks a rule, the rule decides again. An approval covers only the reasons the person was shown.
 - **Checks the result,** not just the reply, if you tell it how.
 - **Records each decision** in your ledger, without customers' names, amounts or wording. `node.trace(call_id)` follows a request back to whoever asked.
 

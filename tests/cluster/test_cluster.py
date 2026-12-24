@@ -531,3 +531,9 @@ def test_dead_lines_are_not_tried_one_by_one(tmp_path, rules):
         start = time.monotonic()
         to.ask({"do": "last"})
         assert time.monotonic() - start < 4
+
+
+def test_the_ledger_says_which_rules_are_pre_nodes_at_every_level(two):
+    ask(side(two[0], "left", Bank(), rule=[{"id": "f", "action": "pay", "say": "field size", "require": "request.amount <= 90"}]), 5)
+    kinds = {e.payload["primitive_name"]: e.payload["construct"] for e in two[0].ledger.store.all_entries() if "construct" in e.payload}
+    assert kinds == {"size": "Invariant", "right": "Invariant", "field:left/f": "Invariant", "cluster:team/total": "Pre-Node"}

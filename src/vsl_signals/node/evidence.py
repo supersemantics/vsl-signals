@@ -58,10 +58,10 @@ class Evidence:
         self._write.write_verification(**self.who, decision_id=call, caused_by=stop.entry_id,
                                        result=VerificationResult.SUFFICIENT, extra_payload={"origin": origin})
 
-    def checked(self, call: str, origin: dict, rule: str, passed: bool, details: str, **extra) -> None:
+    def checked(self, call: str, origin: dict, rule: str, passed: bool, details: str, *, construct: str, **extra) -> None:
         entry = self._write.write_gate_decision(
             **self.who, primitive_name=rule, allowed=passed, decision_id=call,
-            extra_payload={"request": self.fingerprint(details), "origin": origin, **extra})
+            extra_payload={"construct": construct, "request": self.fingerprint(details), "origin": origin, **extra})
         if not passed:
             self._answer(entry, call, origin, rule)
 

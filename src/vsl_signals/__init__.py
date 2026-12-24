@@ -10,7 +10,7 @@ from .field import (
 from .cluster import (
     Cluster, Hub, HubGone, RulesChanged)
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 __all__ = ["Action", "Agent", "Ask", "Call", "CannotStart", "Cluster", "DidNotHappen", "Field", "FileLedger",
            "FolderPost", "Hub", "HubGone", "Node", "NotAllowed", "Outcome", "RuleProblem", "Rulebook",
            "RulesChanged", "Run", "Say", "check_ledger", "hand_over_to", "load_rules", "seal",

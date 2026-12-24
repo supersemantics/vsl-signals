@@ -1,6 +1,6 @@
 """Who the agent is, and who asked."""
 from shop import ANA, BEN, Bank, refund, rules, shop
-from vsl_core import Invariant
+from vsl_core import Invariant, PreNode
 from vsl_signals.node import Ask, Say
 
 
@@ -42,7 +42,12 @@ def test_a_person_stepping_in_does_not_change_who_asked(tmp_path):
     assert len(origins) > 8 and all(o == origins[0] for o in origins)
 
 
-def test_every_rule_is_a_vsl_core_invariant(tmp_path):
+def test_a_rule_is_a_pre_node_if_a_person_may_allow_it_and_an_invariant_if_not(tmp_path):
     node = shop(tmp_path, look=lambda call: None)
-    assert [(g.invariant.name, type(g.invariant)) for g in node._gates.values()] == [
-        (r.id, Invariant) for r in node.rules.rules]
+    kinds = {r.id: PreNode if r.otherwise == "ask a person" and not r.afterwards else Invariant for r in node.rules.rules}
+    assert {i: type(g.construct) for i, g in node._gates.items()} == kinds and set(kinds.values()) == {PreNode, Invariant}
+    refund(node, "A1", 5)
+    said = {e.payload["primitive_name"]: e.payload["construct"] for e in node.ledger.store.all_entries() if "primitive_name" in e.payload}
+    assert said and all(said[i] == ("Pre-Node" if k is PreNode else "Invariant") for i, k in kinds.items() if i in said)
+    assert set(said.values()) == {"Pre-Node", "Invariant"}
+    assert not any("gamma" in key for e in node.ledger.store.all_entries() for key in e.payload)     # we don't measure it

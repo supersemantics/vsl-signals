@@ -152,7 +152,7 @@ def _words(r: Rule) -> str:
         what = "number of times" if r.add_up == "times" else f"total {r.add_up}"
         each = "for everyone together" if r.for_each == "everyone" else f"for each {r.for_each}"
         meaning = f"{what}, {each}, {'in all' if not r.within else f'in any {_time(r.within)}'}, at most {r.most}"
-    then = "checked afterwards" if r.afterwards else f"otherwise {r.otherwise}"
+    then = ("checked afterwards" if r.afterwards else f"otherwise {r.otherwise}") + f" ({r.construct})"
     return f"{r.id} {r.action}: {r.say}\n      = {meaning}; {then}"
 
 

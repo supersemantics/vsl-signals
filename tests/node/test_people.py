@@ -1,5 +1,6 @@
 import pytest
 from shop import ANA, BEN, Bank, refund, rules, shop
+from vsl_signals.node import Action, Node
 
 
 def held(tmp_path, **options):
@@ -125,3 +126,68 @@ def test_only_the_agent_that_placed_a_hold_can_have_it_released(tmp_path):
     with pytest.raises(PermissionError, match="agent placed this hold"):
         two.release(key, "other-proof", why="x")
     one.release(key, "lead-proof", why="ok")
+
+
+def late_fact(tmp_path, otherwise, new_words=None):
+    """One rule on a fact that can't be looked up at first. Then it can, and it breaks the rule."""
+    known, paid = {}, []
+
+    def facts(args, caller):
+        return {"n": known["n"]}
+
+    def book(say):
+        return {"business": "T", "people": {"approve": ["Boss"], "release": ["Boss"]}, "hold": {"after_refusals": 9, "applies_to": "caller.id"},
+                "rule": [{"id": "most", "action": "pay", "say": say, "require": "fact.n <= 5", "otherwise": otherwise},
+                         {"id": "a", "action": "pay", "say": "a is at most 10", "require": "request.a <= 10"}]}
+
+    def start(say):
+        return Node("late", rules=book(say), state=tmp_path, who_is=lambda proof: "Boss", durable=False, actions=[
+            Action("pay", run=lambda call: paid.append(call.id), args={"a": "number"}, facts=facts, fact_names=("n",))])
+    node = start("n is at most 5")
+    out = node.ask("pay", {"a": 1}, caller={"id": "ana"})
+    assert out.status == "waiting" and "A fact is missing" in out.reason
+    known["n"] = 99
+    if new_words:
+        node = start(new_words)
+    return node, node.approve(out.call_id, "x"), paid
+
+
+def test_nobody_can_approve_past_an_invariant(tmp_path):
+    node, out, paid = late_fact(tmp_path, "refuse")
+    assert (out.status, out.reason, paid) == ("refused", "n is at most 5", [])
+
+
+def test_a_person_sees_the_real_reason_before_allowing_it(tmp_path):
+    node, out, paid = late_fact(tmp_path, "ask a person")
+    assert (out.status, out.reason, paid) == ("waiting", "n is at most 5", [])
+    assert node.approve(out.call_id, "x").status == "done" and paid == [out.call_id]
+
+
+def test_new_wording_while_it_waits_does_not_turn_missing_into_agreed(tmp_path):
+    node, out, paid = late_fact(tmp_path, "ask a person", new_words="No more than 5")
+    assert (out.status, out.reason, paid) == ("waiting", "No more than 5", [])
+    assert node.approve(out.call_id, "x").status == "done" and paid == [out.call_id]
+
+
+def test_a_rule_reworded_after_it_was_shown_is_asked_again(tmp_path):
+    big = rules()
+    node = shop(tmp_path, book=big)
+    first = refund(node, "A2", 450)
+    assert first.status == "done"
+    out = refund(node, "A1", 80)
+    assert (out.status, out.reason) == ("waiting", "Customer limit")
+    big = rules(rule=[{**r, "say": "Customer limit; no exceptions over $50"} if r["id"] == "customer" else r for r in big["rule"]])
+    node = shop(tmp_path, book=big)
+    again = node.approve(out.call_id, "lead-proof")
+    assert (again.status, again.reason) == ("waiting", "Customer limit; no exceptions over $50")
+    assert node.approve(out.call_id, "lead-proof").status == "done"
+
+
+def test_one_approval_covers_every_reason_shown_even_with_semicolons(tmp_path):
+    book = rules(rule=[{**r, "say": r["say"] + "; ask first"} if r["id"] in ("customer", "all") else r for r in rules()["rule"]])
+    node = shop(tmp_path, book=book)
+    refund(node, "B1", 100, caller=BEN)
+    refund(node, "A2", 450)
+    out = refund(node, "A1", 80)
+    assert out.reason == "Customer limit; ask first; Shared limit; ask first"
+    assert node.approve(out.call_id, "lead-proof").status == "done"

@@ -32,6 +32,7 @@ _PATH = re.compile(r"^(request|fact|caller|happened)\.([A-Za-z_]\w*)$")
 _CONDITION = re.compile(r"^\s*(\S+)\s+(==|!=|<=|>=|<|>|in)\s+(.+?)\s*$")
 _TIME = re.compile(r"^(\d+) (minute|hour|day|week)s?$")
 
+PRE_NODE, INVARIANT = "Pre-Node", "Invariant"
 RULE_KEYS = {"id", "action", "say", "why", "otherwise", "prevents", "require",
              "add_up", "for_each", "within", "never_more_than"}
 TOP_KEYS = {"business", "if_a_fact_is_missing", "rule", "hold", "people", "job", "handover", "not_answered", "example"}
@@ -120,6 +121,11 @@ class Rule:
     for_each: str = "everyone"
     within: int | None = None           # seconds; None means for ever
     most: Any = None
+
+    @property
+    def construct(self) -> str:
+        """Its VSL name. A person may allow a Pre-Node. Nobody can bypass an Invariant."""
+        return PRE_NODE if self.otherwise == "ask a person" and not self.afterwards else INVARIANT
 
     @property
     def afterwards(self) -> bool:

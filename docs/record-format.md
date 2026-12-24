@@ -25,10 +25,10 @@ Entries about a request also carry `origin`:
 |---|---|---|
 | The agent starts | `write_monitor` | `started`: agent name, rules fingerprint, `format`, `signing`, and `inside`: what wraps it, if anything |
 | The rules are new or changed | `write(SPECIFICATION_UPDATE)` | `business`, `rules_sha256`, and `level` for rules that wrap the agent. Those rules' names start with it: `field:shop/TEAM-01` |
-| A rule is checked, before the action | `write_gate_decision` | `request`: a keyed fingerprint of the details |
+| A rule is checked, before the action | `write_gate_decision` | `construct`: `Pre-Node` or `Invariant` (added in 0.8.0), and `request`: a keyed fingerprint of the details. `allowed_by_person: true` when a person let a Pre-Node through |
 | A rule says no | `write(PRE_NODE)`, then `write_verification` | `stopped_by` |
 | The action ran | `write_action` | `how`: `ran`, or `found afterwards` |
-| A rule is checked, after the action | `write_gate_decision` | `after_action: true` |
+| A rule is checked, after the action | `write_gate_decision` | `construct`: always `Invariant`, and `after_action: true` |
 | We know what it became | `write_monitor` | `became` and `checked_by` |
 | A case is accepted from another agent | `write_gate_decision`, then `write_monitor` | `case_received_from`: the sender's identity |
 | A hold is placed | `write(TERMINAL)` | `held` (a keyed fingerprint), `placed_by` |

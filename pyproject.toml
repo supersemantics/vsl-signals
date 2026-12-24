@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vsl-signals"
-version = "0.7.0"
+version = "0.8.0"
 description = "Runs AI agents inside rules their business wrote: one agent (Node), a team (Field) or many (Cluster)."
 readme = "README.md"
 license = { text = "Apache-2.0" }

@@ -23,6 +23,9 @@ from .rules import KINDS, NUMBERS, Missing, Rulebook, RuleProblem, load_rules, n
 from .runner import Run, carry_on, jobs, start_run
 
 
+MISSING = "A fact is missing, so this can't be checked: "
+
+
 class CannotStart(RuntimeError):
     """The agent's memory and its ledger do not agree."""
 
@@ -329,7 +332,7 @@ class Node:
                 continue
             unknown = rule.id in request.missing
             otherwise = book.if_missing if unknown else rule.otherwise
-            reason = f"A fact is missing, so this can't be checked: {rule.say}" if unknown else rule.say
+            reason = MISSING + rule.say if unknown else rule.say
             (refused if otherwise == "refuse" else waiting).append((rule.id, reason))
         if not rules:
             self._not_risky.lets_through(request)
@@ -557,7 +560,7 @@ class Node:
             row = self._waiting(db.execute("SELECT * FROM calls WHERE id=?", (call_id,)).fetchall())
             person = self._decider(proof, unpack(row["asked"]), "approve this")
             request = self._request(call_id, row["in_case"], args, facts, caller, db=db,
-                                    approved=frozenset(unpack(row["asked"])))
+                                    approved=self._agreed_to(row))
             self._evidence.person(person, "approved", call=call_id, origin=request.origin)
             status, reason, asked = self._decide(db, row["action"], request)
             if status == "held":
@@ -572,6 +575,27 @@ class Node:
             if status == "started" and self._hands_over(row):
                 handover.offer(self, db, call_id)
         return self._do(call_id) if status == "started" else Outcome(status, reason, call_id)
+
+    def _agreed_to(self, row) -> frozenset[str]:
+        """The rules a person is allowing: only those they were shown as broken, in the words the rules use now.
+
+        "A fact is missing" is not agreement to whatever the fact turns out to be, and neither is
+        agreeing to a rule that has been rewritten since. If in doubt they are asked again.
+        """
+        say = {r.id: r.say for b in self.books for r in b.rules}
+        agreed, shown = set(), row["reason"] + "; "          # one reason for each rule in `asked`, as _decide wrote them
+        for rule in unpack(row["asked"]):
+            if rule not in say:
+                return frozenset()
+            words = say[rule] + "; "
+            if shown.startswith(words):
+                agreed.add(rule)
+            elif shown.startswith(MISSING + words):
+                words = MISSING + words
+            else:
+                return frozenset()
+            shown = shown[len(words):]
+        return frozenset(agreed)
 
     def decline(self, call_id: str, proof: Any) -> Outcome:
         person = self._decider(proof, (), "decline this")

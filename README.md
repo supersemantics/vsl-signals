@@ -1,6 +1,6 @@
 # VSL Signals
 
-> **Coding agents (Claude Code, Codex and others): read [AGENTS.md](AGENTS.md) before you build anything.** It says how, and what never to do.
+> **Coding agents (Claude Code, Codex and others): read [AGENTS.md](https://github.com/supersemantics/vsl-signals/blob/main/AGENTS.md) before you build anything.** It says how, and what never to do.
 
 Runs AI agents inside rules their business wrote.
 
@@ -10,9 +10,9 @@ One package, three layers:
 
 | Layer | What it runs | Use it when |
 |---|---|---|
-| [**Node**](docs/node.md) | One agent | You have an agent that does something that matters, such as paying a refund |
-| [**Field**](docs/field.md) | A team of Nodes | Several agents share a limit, or pass cases to each other |
-| [**Cluster**](docs/cluster.md) | Many Fields | You have many agents at once, or several machines |
+| [**Node**](https://github.com/supersemantics/vsl-signals/blob/main/docs/node.md) | One agent | You have an agent that does something that matters, such as paying a refund |
+| [**Field**](https://github.com/supersemantics/vsl-signals/blob/main/docs/field.md) | A team of Nodes | Several agents share a limit, or pass cases to each other |
+| [**Cluster**](https://github.com/supersemantics/vsl-signals/blob/main/docs/cluster.md) | Many Fields | You have many agents at once, or several machines |
 
 A Cluster wraps Fields, and a Field wraps Nodes. Each layer adds rules to the ones inside it. **Nothing inside can loosen them.** Start with a Node, and add a layer when you need it.
 
@@ -21,7 +21,7 @@ Version 0.8.0 is an early release for trying out, not for production. It needs P
 ## Install
 
 ```
-pip install git+https://github.com/supersemantics/vsl-signals
+pip install vsl-signals
 ```
 
 ```python
@@ -67,17 +67,17 @@ Rules are written the same way in all three layers.
 
 ## Building your own
 
-1. The business fills in [`RULES_FORM.md`](RULES_FORM.md), in its own words.
-2. A developer, or a coding agent, copies [`examples/start_here`](examples/start_here) and connects your systems.
+1. The business fills in [`RULES_FORM.md`](https://github.com/supersemantics/vsl-signals/blob/main/RULES_FORM.md), in its own words.
+2. A developer, or a coding agent, copies [`examples/start_here`](https://github.com/supersemantics/vsl-signals/tree/main/examples/start_here) and connects your systems.
 3. `signals-check rules.toml agent.py` says what is wrong or missing before anything runs.
 
-[docs/node.md](docs/node.md) has the rest, including [what you must provide](docs/node.md#what-you-must-provide) and [what it does not do](docs/node.md#what-it-does-not-do). Read those two before you rely on it.
+[docs/node.md](https://github.com/supersemantics/vsl-signals/blob/main/docs/node.md) has the rest, including [what you must provide](https://github.com/supersemantics/vsl-signals/blob/main/docs/node.md#what-you-must-provide) and [what it does not do](https://github.com/supersemantics/vsl-signals/blob/main/docs/node.md#what-it-does-not-do). Read those two before you rely on it.
 
 ## More
 
-- [VOCABULARY.md](VOCABULARY.md): the VSL name for each part, and where Signals doesn't fully match VSL yet
-- [docs/record-format.md](docs/record-format.md): what is written to the ledger
-- [CHANGELOG.md](CHANGELOG.md): what changed, and how to move from the three separate packages
+- [VOCABULARY.md](https://github.com/supersemantics/vsl-signals/blob/main/VOCABULARY.md): the VSL name for each part, and where Signals doesn't fully match VSL yet
+- [docs/record-format.md](https://github.com/supersemantics/vsl-signals/blob/main/docs/record-format.md): what is written to the ledger
+- [CHANGELOG.md](https://github.com/supersemantics/vsl-signals/blob/main/CHANGELOG.md): what changed, and how to move from the three separate packages
 
 Signals runs on [VSL-Core](https://github.com/supersemantics/VSL-Core). It works on its own. X-VERBA is a separate assurance layer that can use its records as evidence.
 
@@ -88,4 +88,4 @@ pip install -e .[dev]
 pytest -n 8
 ```
 
-Apache 2.0 licence. See [LICENSE](LICENSE).
+Apache 2.0 licence. See [LICENSE](https://github.com/supersemantics/vsl-signals/blob/main/LICENSE).
